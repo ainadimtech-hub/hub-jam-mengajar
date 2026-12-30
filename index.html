@@ -76,7 +76,7 @@ details summary{cursor:pointer;color:var(--water);font-weight:600;margin-top:10p
 const $=id=>document.getElementById(id);
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CHECKS=['Kualiti pengajaran','Kehadiran & ketepatan masa','Patuh SOP & silibus','Tiada aduan serius'];
-const STATE={hantar:'Dihantar',sah:'Disahkan SV',lulus:'Diluluskan',tolak:'Ditolak'};
+const STATE={hantar:'Dihantar',sah:'Disahkan',lulus:'Diluluskan',tolak:'Ditolak'};
 const STAFF={part:'Part time',full:'Full time',intern:'Intern'};
 let day='',slipFor='',token='',D,tab,month='',edit={},email='';
 try{token=localStorage.getItem('hubToken')||''}catch(e){}
@@ -117,7 +117,11 @@ function chips(list,pick,own){
 }
 const sorted=l=>l.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.session-b.session);
 function group(list){const g={};sorted(list).forEach(e=>(g[e.email+'|'+e.branch]=g[e.email+'|'+e.branch]||[]).push(e));return Object.values(g)}
-const myDay=e=>e.email!==D.me.email&&e.state!=='tolak'&&(D.me.role!=='sv'||D.me.branches.includes(e.branch));
+// VIP: Sales Admin sahaja; kelas lain: SV cawangan atau OM
+const mayVerify=e=>D.me.role==='admin'||(isVip(e.type)?D.me.role==='sales':D.me.role==='om'||(D.me.role==='sv'&&D.me.branches.includes(e.branch)));
+const inView=e=>e.email!==D.me.email&&(D.me.role==='sales'?isVip(e.type):D.me.role!=='sv'||D.me.branches.includes(e.branch));
+const toVerify=()=>D.entries.filter(e=>e.state==='hantar'&&e.email!==D.me.email&&mayVerify(e));
+const myDay=e=>inView(e)&&e.state!=='tolak';
 function curDay(){if(day.slice(0,7)!==D.month)day=D.entries.filter(myDay).map(e=>e.date).sort()[0]||D.month+'-01';return day}
 const vipRate=e=>D.types.find(t=>t.code===e.type).rate;
 // Satu rekod VIP = satu sesi kelas, seorang teacher. Kadar ikut bilangan pelajar.
@@ -143,7 +147,7 @@ const views={
   harian(){
     const d=curDay(),x=new Date(d+'T00:00:00');
     // rekod yang ditolak semasa semakan masih dipaparkan supaya boleh dipulihkan
-    const list=D.entries.filter(e=>e.date===d&&e.email!==D.me.email&&(D.me.role!=='sv'||D.me.branches.includes(e.branch)));
+    const list=D.entries.filter(e=>e.date===d&&inView(e));
     const g=group(list).filter(l=>l.some(e=>e.state!=='tolak')||l.some(e=>e.svBy!==''));
     const live=list.filter(e=>e.state!=='tolak'),done=live.filter(e=>e.state!=='hantar');
     const head=`<div class="card daypick"><button data-do="day" data-step="-1" aria-label="Hari sebelum">‹</button><label><span class="mu">${['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'][x.getDay()]}</span><input type="date" id="day" value="${d}"></label><button data-do="day" data-step="1" aria-label="Hari berikut">›</button></div>`;
@@ -151,10 +155,10 @@ const views={
     if(!g.length)return head+top+empty('Tiada rekod pada tarikh ini','Belum ada teacher isi Google Form untuk hari ini.');
     const branches=[...new Set(g.map(l=>l[0].branch))];
     return head+top+'<p class="mu">Buang tanda pada sesi yang teacher tidak hadir, kemudian tick nama dia.</p>'+branches.map(br=>`<h2 style="margin-top:18px">${esc(br)}</h2>`+g.filter(l=>l[0].branch===br).map(l=>{
-      const open=l.filter(e=>e.state==='hantar'),ok=!open.length,locked=l.some(e=>e.state==='lulus'),hours=l.filter(e=>e.state!=='tolak').length;
-      return `<div class="card group day-card${ok?' done':''}">${person(l[0].name,locked?'Sudah diluluskan OM':ok?'Disahkan':'Belum disahkan',`<span class="amt">${hours} jam</span><input type="checkbox" class="okbox" ${ok?'checked':''} ${locked?'disabled':''} aria-label="Sahkan ${esc(l[0].name)}">`)}<div class="chips" style="margin-top:10px">${l.map(e=>{
-        const edit=e.state==='hantar';
-        return `<${edit?'label':'span'} class="chip${e.flag&&edit?' flag':''}${e.state==='tolak'?' off':''}">${edit?`<input type="checkbox" class="pick" value="${esc(e.id)}" ${e.flag?'':'checked'}>`:`<input type="hidden" class="rec" value="${esc(e.id)}" data-state="${esc(e.state)}">`}<span><b>Sesi ${esc(e.session)}</b> · ${TIMES[e.session-1]||''}<small>${esc(tname(e.type))} ${esc(e.group)}${e.state==='tolak'?' · tidak hadir':''}</small>${e.flag&&edit?`<em>${esc(e.flag)}</em>`:''}</span></${edit?'label':'span'}>`}).join('')}</div></div>`}).join('')).join('');
+      const mine=l.filter(mayVerify),none=!mine.length,ok=none?l.every(e=>e.state!=='hantar'):!mine.some(e=>e.state==='hantar'),locked=ok&&mine.some(e=>e.state==='lulus'),hours=l.filter(e=>e.state!=='tolak').length;
+      return `<div class="card group day-card${ok?' done':''}">${person(l[0].name,locked?'Sudah diluluskan OM':none?'VIP · disemak Sales Admin':ok?'Disahkan':'Belum disahkan',`<span class="amt">${hours} jam</span><input type="checkbox" class="okbox" ${ok?'checked':''} ${locked||none?'disabled':''} aria-label="Sahkan ${esc(l[0].name)}">`)}<div class="chips" style="margin-top:10px">${l.map(e=>{
+        const can=mayVerify(e),edit=can&&e.state==='hantar';
+        return `<${edit?'label':'span'} class="chip${e.flag&&edit?' flag':''}${e.state==='tolak'?' off':''}">${edit?`<input type="checkbox" class="pick" value="${esc(e.id)}" ${e.flag?'':'checked'}>`:can?`<input type="hidden" class="rec" value="${esc(e.id)}" data-state="${esc(e.state)}">`:''}<span><b>Sesi ${esc(e.session)}</b> · ${TIMES[e.session-1]||''}<small>${esc(tname(e.type))} ${esc(e.group)}${e.state==='tolak'?' · tidak hadir':''}${isVip(e.type)&&!can?' · Sales Admin '+(e.state==='hantar'?'belum sahkan':'dah semak'):''}</small>${e.flag&&edit?`<em>${esc(e.flag)}</em>`:''}</span></${edit?'label':'span'}>`}).join('')}</div></div>`}).join('')).join('');
   },
   mine(){
     const list=sorted(D.entries.filter(e=>e.email===D.me.email)),n=s=>list.filter(e=>e.state===s).length;
@@ -166,7 +170,7 @@ const views={
     <div class="chips" style="margin-top:12px">${TIMES.map((t,i)=>`<label class="chip"><input type="checkbox" class="ses" value="${i+1}"><span><b>Sesi ${i+1}</b> · ${t}</span></label>`).join('')}</div><div class="row"><button class="pri" data-do="submit">Hantar jam</button></div></div>`+records;
   },
   sv(){
-    const all=D.entries.filter(e=>e.state==='hantar'&&e.email!==D.me.email&&(D.me.role!=='sv'||D.me.branches.includes(e.branch))),g=group(all);
+    const all=toVerify(),g=group(all);
     if(!g.length)return empty('Semua sudah disemak','Tiada sesi yang menunggu pengesahan.');
     return tiles([[g.length,'teacher menunggu'],[all.length,'sesi untuk disahkan'],[all.filter(e=>e.flag).length,'sesi bertindih']])+'<p class="mu">Tekan sesi yang teacher tidak hadir untuk buang tanda, kemudian sahkan.</p>'+search()+g.map((l,i)=>{const f=l.filter(e=>e.flag).length;return `<div class="card group" data-name="${esc((l[0].name+' '+l[0].branch).toLowerCase())}">${person(l[0].name,`${esc(l[0].branch)} · ${l.length} sesi`,f?`<span class="pill bad">${f} bertindih</span>`:'')}<details ${i?'':'open'}><summary>Semak ${l.length} sesi</summary>${chips(l,true)}<div class="row"><button class="pri" data-do="sah">Sahkan yang ditanda</button><button data-do="tolak">Tolak yang ditanda</button></div></details></div>`}).join('');
   },
@@ -213,13 +217,13 @@ const views={
     `+search()+D.teachers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<div class="card group" style="margin:8px 0;padding:12px" data-name="${esc((t.name+' '+t.branch).toLowerCase())}">${person(t.name,`${esc(t.branch)} · ${t.level?esc(t.level):'<span class="pill wait">Level?</span>'} · ${STAFF[t.status]||'<span class="pill wait">Status?</span>'} ${esc(t.bonusType)}`,`<button data-do="edit" data-email="${esc(t.email)}">Ubah</button>`)}</div>`).join('');
   }
 };
-const TABS={teacher:[['mine','Jam saya'],['slip','Slip']],sv:[['harian','Harian'],['sv','Sahkan'],['items','Tambahan'],['slip','Slip saya'],['teachers','Teacher'],['mine','Jam saya']],om:[['om','Luluskan'],['harian','Harian'],['items','Tambahan'],['slip','Slip'],['pay','Laporan bulanan'],['vip','VIP'],['teachers','Teacher']],sales:[['vip','VIP']],admin:[['harian','Harian'],['sv','Sahkan'],['om','Luluskan'],['items','Tambahan'],['slip','Slip'],['pay','Laporan bulanan'],['vip','VIP'],['teachers','Teacher'],['mine','Jam saya']]};
+const TABS={teacher:[['mine','Jam saya'],['slip','Slip']],sv:[['harian','Harian'],['sv','Sahkan'],['items','Tambahan'],['slip','Slip saya'],['teachers','Teacher'],['mine','Jam saya']],om:[['om','Luluskan'],['harian','Harian'],['items','Tambahan'],['slip','Slip'],['pay','Laporan bulanan'],['vip','VIP'],['teachers','Teacher']],sales:[['sv','Sahkan VIP'],['harian','Harian'],['vip','Senarai VIP']],admin:[['harian','Harian'],['sv','Sahkan'],['om','Luluskan'],['items','Tambahan'],['slip','Slip'],['pay','Laporan bulanan'],['vip','VIP'],['teachers','Teacher'],['mine','Jam saya']]};
 function labelCells(root){root.querySelectorAll('table').forEach(t=>{const h=[...t.rows[0]?.cells||[]].map(c=>c.textContent);[...t.rows].slice(1).forEach(r=>[...r.cells].forEach((c,i)=>{if(c.tagName==='TD')c.dataset.label=h[i]||''}))})}
 new MutationObserver(()=>labelCells($('app'))).observe($('app'),{childList:true,subtree:true});
 function render(){
   const tabs=TABS[D.me.role]||TABS.teacher;if(!tabs.some(t=>t[0]===tab))tab=tabs[0][0];
-  const count={sv:group(D.entries.filter(e=>e.state==='hantar'&&e.email!==D.me.email&&(D.me.role!=='sv'||D.me.branches.includes(e.branch)))).length,om:group(D.entries.filter(e=>e.state==='sah')).length,items:D.me.role==='sv'?0:D.items.filter(x=>x.state==='hantar').length};
-  $('app').innerHTML=`<div class="bar"><strong>Hai, ${esc(D.me.name)}</strong><div class="row"><input type="month" id="month" value="${D.month}" aria-label="Bulan"><button data-do="refresh">Muat semula</button>${['sv','om','admin'].includes(D.me.role)?'<button data-do="sync">Tarik data Google Form</button>':''}<button data-do="logout">Keluar</button></div></div><nav>${tabs.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${l}${count[k]?`<b>${count[k]}</b>`:''}</button>`).join('')}</nav>${views[tab]()}`;
+  const count={sv:group(toVerify()).length,om:group(D.entries.filter(e=>e.state==='sah')).length,items:D.me.role==='sv'?0:D.items.filter(x=>x.state==='hantar').length};
+  $('app').innerHTML=`<div class="bar"><strong>Hai, ${esc(D.me.name)}</strong><div class="row"><input type="month" id="month" value="${D.month}" aria-label="Bulan"><button data-do="refresh">Muat semula</button>${['sv','om','admin','sales'].includes(D.me.role)?'<button data-do="sync">Tarik data Google Form</button>':''}<button data-do="logout">Keluar</button></div></div><nav>${tabs.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${l}${count[k]?`<b>${count[k]}</b>`:''}</button>`).join('')}</nav>${views[tab]()}`;
 }
 document.addEventListener('input',ev=>{if(ev.target.id==='q'){const q=ev.target.value.trim().toLowerCase();document.querySelectorAll('[data-name]').forEach(x=>x.hidden=!x.dataset.name.includes(q))}});
 document.addEventListener('click',async ev=>{
