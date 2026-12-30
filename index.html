@@ -231,7 +231,7 @@ document.addEventListener('click',async ev=>{
     if(what==='send'){email=$('email').value.trim();say('Menghantar…');await run('requestCode',email);loginView(true)}
     else if(what==='back')loginView();
     else if(what==='login'){token=await run('login',email,$('code').value);try{localStorage.setItem('hubToken',token)}catch(e){}say('Memuatkan…');await load();say('')}
-    else if(what==='logout'){token='';try{localStorage.removeItem('hubToken')}catch(e){}loginView()}
+    else if(what==='logout'){run('logout',token).catch(()=>{});token='';try{localStorage.removeItem('hubToken')}catch(e){}loginView()}
     else if(what==='day'){const d=new Date(curDay()+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+Number(b.dataset.step));await goDay(d.toISOString().slice(0,10))}
     else if(what==='refresh')await load();
     else if(what==='submit')await act('submit',{date:$('f-date').value,branch:$('f-branch').value,type:$('f-type').value,group:$('f-group').value,student:$('f-student').value,sessions:[...document.querySelectorAll('.ses:checked')].map(x=>x.value)},()=>'Dihantar.');
