@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Hub Jam Mengajar</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* layout: pool-blue header with lane rope, sticky tabs, summary tiles, then one card per teacher */
+:root{color-scheme:light;--bg:#eef6f8;--surface:#fff;--ink:#0c2433;--mute:#55707f;--line:#d3e4ea;--deep:#06324f;--water:#0b7f91;--soft:#e2f3f5;--rope:#ff7a59;--float:#ffd25e;--good:#147a4b;--goodbg:#e0f4e9;--warn:#8a5a00;--warnbg:#fff1cc;--bad:#b3261e;--badbg:#fde8e6;--shadow:0 1px 2px #06324f14,0 6px 20px #06324f0d;
+--display:'Bricolage Grotesque',system-ui,sans-serif;--body:'Figtree',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#071721;--surface:#0e2534;--ink:#e4f1f5;--mute:#94b0be;--line:#1e3f52;--deep:#04293f;--water:#3fbccb;--soft:#12384a;--good:#62d39b;--goodbg:#103a2a;--warn:#ffcf66;--warnbg:#3b2f0c;--bad:#ff9a92;--badbg:#43201f;--shadow:none}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#071721;--surface:#0e2534;--ink:#e4f1f5;--mute:#94b0be;--line:#1e3f52;--deep:#04293f;--water:#3fbccb;--soft:#12384a;--good:#62d39b;--goodbg:#103a2a;--warn:#ffcf66;--warnbg:#3b2f0c;--bad:#ff9a92;--badbg:#43201f;--shadow:none}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);-webkit-text-size-adjust:100%}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px}
+header{background:var(--deep);color:#fff;padding:18px 0 0;background-image:repeating-radial-gradient(circle at 85% -40%,#ffffff12 0 2px,transparent 2px 26px)}
+header h1{font:800 clamp(22px,5vw,30px)/1.1 var(--display);margin:0 0 2px;letter-spacing:-.01em}header .sub{margin:0 0 14px;color:#a9d8e2;font-size:14px}
+.rope{height:8px;background:repeating-linear-gradient(90deg,var(--rope) 0 22px,#fff 22px 30px,#2bb3c6 30px 52px,#fff 52px 60px);border-radius:8px 8px 0 0}
+main.wrap{padding-top:16px;padding-bottom:70px}
+h2{font:600 18px/1.25 var(--display);margin:0 0 10px;text-wrap:balance}
+button,input,select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px;max-width:100%}
+button{cursor:pointer;font-weight:600;transition:transform .08s,background .15s,border-color .15s}button:hover{border-color:var(--water)}button:active{transform:scale(.97)}
+:focus-visible{outline:3px solid var(--float);outline-offset:2px}
+button.pri{background:var(--water);border-color:var(--water);color:#fff}:root[data-theme="dark"] button.pri{color:#04202b}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.pri{color:#04202b}}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.mu{color:var(--mute)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:var(--shadow);overflow-x:auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:0 0 10px}.bar .row{margin:0}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+nav button{white-space:nowrap;border-radius:99px;display:flex;gap:7px;align-items:center}nav button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+nav b{background:var(--rope);color:#2a0d05;border-radius:99px;font-size:12px;padding:0 7px;min-width:20px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:8px 0 14px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow)}
+.tile b{display:block;font:800 26px/1.15 var(--display);font-variant-numeric:tabular-nums;color:var(--water)}.tile span{font-size:13px;color:var(--mute)}
+.who{display:flex;gap:12px;align-items:center}.who>div{min-width:0;flex:1}.who strong{display:block;line-height:1.3}
+.av{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--water);font:800 15px var(--display);border:2px solid var(--water)}
+.amt{font:800 20px var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;border-radius:99px;padding:1px 9px;font-size:12px;font-weight:600;background:var(--soft);color:var(--water);white-space:nowrap}
+.pill.lulus{background:var(--goodbg);color:var(--good)}.pill.sah,.pill.wait{background:var(--warnbg);color:var(--warn)}.pill.tolak,.pill.bad{background:var(--badbg);color:var(--bad)}
+.day{display:grid;grid-template-columns:58px 1fr;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.days{margin-top:10px}
+.date{font-size:12px;color:var(--mute);line-height:1.2;text-transform:uppercase;text-align:center}.date b{display:block;font:800 20px var(--display);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-size:13px;line-height:1.3;cursor:default}
+label.chip{cursor:pointer;user-select:none}label.chip:has(:checked){background:var(--soft);border-color:var(--water)}label.chip:has(input:not(:checked)){opacity:.65;border-style:dashed}
+.chip.flag{border-color:var(--bad);background:var(--badbg);opacity:1!important}.chip small{display:block;color:var(--mute)}.chip em{display:block;color:var(--bad);font-style:normal;font-weight:600}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--water);margin:0;flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end}.grid label{display:block;font-size:13px;color:var(--mute);font-weight:600}.grid input,.grid select{display:block;width:100%;margin-top:4px;color:var(--ink);font-weight:400}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.slip th,.slip td{white-space:normal;padding:8px 4px}tr.total th{font:800 17px var(--display);color:var(--ink);text-transform:none;border:0}
+.meter{height:10px;background:var(--soft);border-radius:99px;overflow:hidden;margin:8px 0}.meter i{display:block;height:100%;background:var(--water);border-radius:99px}
+.empty{text-align:center;padding:34px 16px;color:var(--mute)}.empty b{display:block;font:600 18px var(--display);color:var(--ink)}
+details summary{cursor:pointer;color:var(--water);font-weight:600;margin-top:10px}
+#msg{position:fixed;left:50%;bottom:16px;translate:-50% 0;width:max-content;max-width:calc(100% - 32px);background:var(--deep);color:#fff;border:1px solid #ffffff33;border-radius:12px;padding:10px 16px;font-weight:600;z-index:10;box-shadow:0 8px 24px #0005}
+#msg:empty,#msg.gone{visibility:hidden}#msg.err{background:var(--bad);color:var(--surface)}
+.login{max-width:420px;margin:30px auto}.login input{flex:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.daypick{display:flex;gap:10px;align-items:center;justify-content:center;padding:12px}.daypick label{text-align:center}.daypick input{display:block;font-weight:700}.daypick button{font-size:22px;padding:8px 16px}
+.day-card{padding:14px}.day-card.done{border-color:var(--good);background:linear-gradient(var(--goodbg),var(--goodbg)),var(--surface)}input.okbox{width:34px;height:34px;accent-color:var(--good);cursor:pointer}.chip.off{opacity:.6;text-decoration:line-through;border-style:dashed}
+.total-box>b{display:block;font:800 clamp(34px,9vw,52px)/1.15 var(--display);color:var(--water);font-variant-numeric:tabular-nums}#copybox{width:100%;font:13px monospace;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px}
+/* telefon */
+@media (max-width:600px){
+  .wrap{padding:0 12px}header{padding-top:12px}header .sub{margin-bottom:10px}
+  input,select,textarea{font-size:16px!important}button,input,select{min-height:44px}input[type=checkbox]{min-height:0;width:20px;height:20px}input.okbox{width:40px;height:40px}
+  .bar .row{width:100%;display:grid;grid-template-columns:1fr auto}.bar .row>*{min-width:0}.bar .row>#month{grid-column:1/-1}
+  nav{flex-wrap:wrap;overflow:visible;position:static}nav button{flex:1 1 30%;justify-content:center;border-radius:12px;padding:9px 6px}
+  .tiles{grid-template-columns:repeat(3,1fr);gap:6px}.tile{padding:8px}.tile b{font-size:18px;overflow-wrap:anywhere}.tile span{font-size:11px;line-height:1.25;display:block}
+  .card{padding:12px;border-radius:14px}.grid{grid-template-columns:1fr}
+  .day{grid-template-columns:40px 1fr;gap:8px}.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}.chip{min-height:44px}
+  .card>.row>button,.card .row>button.pri{flex:1 1 140px}
+  table,tbody,tr,td{display:block;width:100%}tr:first-child{display:none}tr{border-bottom:1px solid var(--line);padding:8px 0}tr[hidden]{display:none}
+  td,.slip td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0;white-space:normal;text-align:right}
+  td::before{content:attr(data-label);color:var(--mute);font-size:12px;text-align:left}td:empty{display:none}td button{flex:1}
+  tr.total{display:flex;flex-wrap:wrap;justify-content:space-between;border:0}tr.total th,.slip tr.total th{display:block;width:auto;border:0;padding:4px 0}
+}
+</style></head><body>
+<header><div class="wrap"><h1>Hub Jam Mengajar</h1><p class="sub">Nadim Swim School · kiraan jam dan bayaran</p><!--demo--><div class="rope"></div></div></header>
+<div id="msg" role="status"></div><main class="wrap"><div id="app">Memuatkan…</div></main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CHECKS=['Kualiti pengajaran','Kehadiran & ketepatan masa','Patuh SOP & silibus','Tiada aduan serius'];
+const STATE={hantar:'Dihantar',sah:'Disahkan SV',lulus:'Diluluskan',tolak:'Ditolak'};
+const STAFF={part:'Part time',full:'Full time',intern:'Intern'};
+let day='',slipFor='',token='',D,tab,month='',edit={},email='';
+try{token=localStorage.getItem('hubToken')||''}catch(e){}
+const API='https://script.google.com/macros/s/AKfycbzeYi5D3DSARPJrt5CJhCbFypjpTHodzEOkiB54LnFtb4keoB0R5s3Oh-5X6hFaqrY3eA/exec';
+// tanpa cookie Google, jadi banyak akaun dalam browser tidak mengganggu
+async function run(fn,...args){
+  let r;
+  try{r=await (await fetch(API,{method:'POST',credentials:'omit',body:JSON.stringify({fn,args})})).json()}
+  catch(e){throw new Error('Tidak dapat hubungi server. Semak internet dan cuba lagi.')}
+  if(r.e)throw new Error(r.e);
+  return r.v;
+}
+let hide;const say=(t,bad)=>{clearTimeout(hide);$('msg').textContent=t||'';$('msg').className=bad?'err':'';if(t&&!bad)hide=setTimeout(()=>$('msg').className='gone',4000)};
+function error(e){const m=String(e.message||e).replace(/^Error: /,'');if(m==='LOGIN'){token='';loginView();return}say(m,true)}
+async function act(action,p,done){say('Sebentar…');try{const r=await run('api',token,action,p);await load();say(done?done(r):'')}catch(e){error(e)}}
+async function load(){D=await run('api',token,'load',{month});month=D.month;render()}
+function loginView(step){
+  say('');
+  $('app').innerHTML=step?`<div class="card login"><h2>Semak emel anda</h2><p>Jika <b>${esc(email)}</b> berdaftar, kod 6 digit sudah dihantar.</p><div class="row"><input id="code" inputmode="numeric" maxlength="6" placeholder="Kod"><button class="pri" data-do="login">Masuk</button><button data-do="back">Tukar emel</button></div></div>`
+  :'<div class="card login"><h2>Log masuk</h2><p>Masukkan emel yang didaftarkan.</p><div class="row"><input id="email" type="email" placeholder="nama@gmail.com"><button class="pri" data-do="send">Hantar kod</button></div></div>';
+}
+const tname=c=>(D.types.find(t=>t.code===c)||{label:c}).label;
+const opts=(list,sel)=>list.map(([v,l])=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(l)}</option>`).join('');
+const isVip=c=>(D.types.find(t=>t.code===c)||{}).vip;
+const TIMES=['8 pagi','9 pagi','10:30 pagi','11:30 pagi','2:30 ptg','3:30 ptg','5 ptg','6 ptg','8 mlm','9 mlm'];
+const DAYS=['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'];
+const rm=n=>'RM '+Number(n).toLocaleString('en-MY',{maximumFractionDigits:2});
+const initials=n=>String(n||'?').split(/\s+/).filter(w=>!/^(bin|binti|bt|b|muhammad|muhd|muhamad|mohamad|mohammad)$/i.test(w)).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
+const tiles=l=>`<div class="tiles">${l.map(([v,t])=>`<div class="tile"><b>${v}</b><span>${t}</span></div>`).join('')}</div>`;
+const empty=(t,d)=>`<div class="card empty"><b>${t}</b>${d}</div>`;
+const person=(name,meta,right)=>`<div class="who"><span class="av" aria-hidden="true">${esc(initials(name))}</span><div><strong>${esc(name)}</strong><span class="mu">${meta}</span></div>${right||''}</div>`;
+const search=()=>'<div class="row"><input id="q" type="search" placeholder="Cari nama atau cawangan" aria-label="Cari nama atau cawangan" style="flex:1"></div>';
+function chips(list,pick,own){
+  const days={};list.forEach(e=>(days[e.date]=days[e.date]||[]).push(e));
+  return `<div class="days">${Object.keys(days).sort().map(d=>{const x=new Date(d+'T00:00:00');return `<div class="day"><div class="date">${DAYS[x.getDay()]||''}<b>${x.getDate()}</b></div><div class="chips">${days[d].map(e=>{
+    const box=pick&&(!own||e.state==='hantar'),flag=e.flag&&e.state==='hantar',tag=box?'label':'span';
+    return `<${tag} class="chip${flag?' flag':''}">${box?`<input type="checkbox" class="pick" value="${esc(e.id)}" ${own||e.flag?'':'checked'}>`:''}<span><b>Sesi ${esc(e.session)}</b> · ${TIMES[e.session-1]||''}<small>${esc(tname(e.type))} ${esc(e.group)} ${esc(e.student)}${own?' · '+esc(e.branch):''}</small>${flag?`<em>${esc(e.flag)}</em>`:''}</span>${own?`<span class="pill ${esc(e.state)}">${STATE[e.state]||''}</span>`:''}</${tag}>`}).join('')}</div></div>`}).join('')}</div>`;
+}
+const sorted=l=>l.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.session-b.session);
+function group(list){const g={};sorted(list).forEach(e=>(g[e.email+'|'+e.branch]=g[e.email+'|'+e.branch]||[]).push(e));return Object.values(g)}
+const myDay=e=>e.email!==D.me.email&&e.state!=='tolak'&&(D.me.role!=='sv'||D.me.branches.includes(e.branch));
+function curDay(){if(day.slice(0,7)!==D.month)day=D.entries.filter(myDay).map(e=>e.date).sort()[0]||D.month+'-01';return day}
+const vipRate=e=>D.types.find(t=>t.code===e.type).rate;
+// Satu rekod VIP = satu sesi kelas, seorang teacher. Kadar ikut bilangan pelajar.
+const vipClasses=approved=>sorted(D.entries.filter(e=>isVip(e.type)&&(approved?e.state==='lulus':e.state!=='tolak')));
+function vipTable(approved){
+  const l=vipClasses(approved);
+  if(!l.length)return approved?'<div class="card"><h2>Kelas VIP</h2><p class="mu">Belum ada kelas VIP yang diluluskan bulan ini.</p></div>':'';
+  return `<div class="card">${approved?'<h2>Kelas VIP yang diluluskan</h2>':''}<table><tr><th>Tarikh</th><th>Sesi</th><th>Cawangan</th><th>Teacher</th><th>Pelajar</th><th>Pakej</th><th>RM</th></tr>${l.map(e=>`<tr class="group" data-name="${esc((e.name+' '+e.branch+' '+e.student).toLowerCase())}"><td>${esc(e.date)}</td><td>${esc(e.session)}</td><td>${esc(e.branch)}</td><td>${esc(e.name)}</td><td>${esc(e.student)}</td><td>${esc(tname(e.type))}</td><td>${approved?e.amount:vipRate(e)}</td></tr>`).join('')}</table></div>`;
+}
+function report(){
+  const sum={},get=x=>sum[x.email+'|'+x.branch]=sum[x.email+'|'+x.branch]||{e:x,okh:0,ok:0,all:0,vip:0};
+  D.entries.filter(e=>e.state!=='tolak').forEach(e=>{const s=get(e);s.all+=e.amount;if(e.state==='lulus'){s.ok+=e.amount;s.okh++;if(isVip(e.type))s.vip+=e.amount}});
+  D.items.filter(x=>x.state!=='batal').forEach(x=>{const s=get(x);s.all+=x.amount;if(x.state==='lulus')s.ok+=x.amount});
+  const rows=Object.values(sum).sort((a,b)=>a.e.branch.localeCompare(b.e.branch)||a.e.name.localeCompare(b.e.name));
+  const bonus=D.bonus.filter(b=>b.approved),bonusTotal=bonus.reduce((a,b)=>a+b.approved,0);
+  return{rows,bonus,bonusTotal,vip:rows.reduce((a,s)=>a+s.vip,0),total:rows.reduce((a,s)=>a+s.ok,0)+bonusTotal,wait:rows.reduce((a,s)=>a+s.all-s.ok,0)};
+}
+function reportText(){
+  const r=report(),cell=v=>String(v).replace(/[\t\n\r]/g,' ').replace(/^[=+@]/,"'$&");
+  return [['GAJI '+D.month+' (diluluskan)'],['Cawangan','Nama','Kategori','Jam','Termasuk VIP (RM)','Jumlah RM'],...r.rows.filter(s=>s.ok).map(s=>[s.e.branch,s.e.name,STAFF[s.e.status]||'?',s.okh,s.vip,s.ok]),...r.bonus.map(b=>['Bonus',b.name,'','','',b.approved]),['','','','',  'JUMLAH',r.total]].map(l=>l.map(cell).join('\t')).join('\n');
+}
+const views={
+  harian(){
+    const d=curDay(),x=new Date(d+'T00:00:00');
+    // rekod yang ditolak semasa semakan masih dipaparkan supaya boleh dipulihkan
+    const list=D.entries.filter(e=>e.date===d&&e.email!==D.me.email&&(D.me.role!=='sv'||D.me.branches.includes(e.branch)));
+    const g=group(list).filter(l=>l.some(e=>e.state!=='tolak')||l.some(e=>e.svBy!==''));
+    const live=list.filter(e=>e.state!=='tolak'),done=live.filter(e=>e.state!=='hantar');
+    const head=`<div class="card daypick"><button data-do="day" data-step="-1" aria-label="Hari sebelum">‹</button><label><span class="mu">${['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'][x.getDay()]}</span><input type="date" id="day" value="${d}"></label><button data-do="day" data-step="1" aria-label="Hari berikut">›</button></div>`;
+    const top=tiles([[new Set(live.map(e=>e.email)).size,'teacher'],[live.length,'jam diisi'],[done.length,'jam disahkan']]);
+    if(!g.length)return head+top+empty('Tiada rekod pada tarikh ini','Belum ada teacher isi Google Form untuk hari ini.');
+    const branches=[...new Set(g.map(l=>l[0].branch))];
+    return head+top+'<p class="mu">Buang tanda pada sesi yang teacher tidak hadir, kemudian tick nama dia.</p>'+branches.map(br=>`<h2 style="margin-top:18px">${esc(br)}</h2>`+g.filter(l=>l[0].branch===br).map(l=>{
+      const open=l.filter(e=>e.state==='hantar'),ok=!open.length,locked=l.some(e=>e.state==='lulus'),hours=l.filter(e=>e.state!=='tolak').length;
+      return `<div class="card group day-card${ok?' done':''}">${person(l[0].name,locked?'Sudah diluluskan OM':ok?'Disahkan':'Belum disahkan',`<span class="amt">${hours} jam</span><input type="checkbox" class="okbox" ${ok?'checked':''} ${locked?'disabled':''} aria-label="Sahkan ${esc(l[0].name)}">`)}<div class="chips" style="margin-top:10px">${l.map(e=>{
+        const edit=e.state==='hantar';
+        return `<${edit?'label':'span'} class="chip${e.flag&&edit?' flag':''}${e.state==='tolak'?' off':''}">${edit?`<input type="checkbox" class="pick" value="${esc(e.id)}" ${e.flag?'':'checked'}>`:`<input type="hidden" class="rec" value="${esc(e.id)}" data-state="${esc(e.state)}">`}<span><b>Sesi ${esc(e.session)}</b> · ${TIMES[e.session-1]||''}<small>${esc(tname(e.type))} ${esc(e.group)}${e.state==='tolak'?' · tidak hadir':''}</small>${e.flag&&edit?`<em>${esc(e.flag)}</em>`:''}</span></${edit?'label':'span'}>`}).join('')}</div></div>`}).join('')).join('');
+  },
+  mine(){
+    const list=sorted(D.entries.filter(e=>e.email===D.me.email)),n=s=>list.filter(e=>e.state===s).length;
+    const can=D.borangHub&&n('hantar');
+    const records=list.length?`<div class="card"><h2>Rekod saya</h2>${chips(list,can,true)}${can?'<div class="row"><button data-do="tolak">Batalkan yang ditanda</button></div>':''}</div>`:empty('Belum ada rekod bulan ini','Rekod muncul selepas borang dihantar dan hub tarik data.');
+    const top=tiles([[list.length,'sesi bulan ini'],[n('hantar'),'menunggu SV'],[n('sah'),'menunggu OM'],[n('lulus'),'diluluskan']]);
+    if(!D.borangHub)return top+'<p class="mu">Teruskan isi Google Form seperti biasa. Hub tarik data setiap jam.</p>'+records;
+    return top+`<div class="card"><h2>Hantar jam mengajar</h2><div class="grid"><label>Tarikh<input type="date" id="f-date"></label><label>Cawangan<select id="f-branch">${opts([['','Pilih'],...D.branches.map(b=>[b,b])])}</select></label><label>Jenis<select id="f-type">${opts([['','Pilih'],...D.types.map(t=>[t.code,t.label])])}</select></label><label>Program / kumpulan<input id="f-group"></label><label>Nama pelajar (VIP)<input id="f-student"></label></div>
+    <div class="chips" style="margin-top:12px">${TIMES.map((t,i)=>`<label class="chip"><input type="checkbox" class="ses" value="${i+1}"><span><b>Sesi ${i+1}</b> · ${t}</span></label>`).join('')}</div><div class="row"><button class="pri" data-do="submit">Hantar jam</button></div></div>`+records;
+  },
+  sv(){
+    const all=D.entries.filter(e=>e.state==='hantar'&&e.email!==D.me.email&&(D.me.role!=='sv'||D.me.branches.includes(e.branch))),g=group(all);
+    if(!g.length)return empty('Semua sudah disemak','Tiada sesi yang menunggu pengesahan.');
+    return tiles([[g.length,'teacher menunggu'],[all.length,'sesi untuk disahkan'],[all.filter(e=>e.flag).length,'sesi bertindih']])+'<p class="mu">Tekan sesi yang teacher tidak hadir untuk buang tanda, kemudian sahkan.</p>'+search()+g.map((l,i)=>{const f=l.filter(e=>e.flag).length;return `<div class="card group" data-name="${esc((l[0].name+' '+l[0].branch).toLowerCase())}">${person(l[0].name,`${esc(l[0].branch)} · ${l.length} sesi`,f?`<span class="pill bad">${f} bertindih</span>`:'')}<details ${i?'':'open'}><summary>Semak ${l.length} sesi</summary>${chips(l,true)}<div class="row"><button class="pri" data-do="sah">Sahkan yang ditanda</button><button data-do="tolak">Tolak yang ditanda</button></div></details></div>`}).join('');
+  },
+  om(){
+    const all=D.entries.filter(e=>e.state==='sah'),g=group(all);
+    const top=tiles([[g.length,'menunggu kelulusan'],[all.length,'sesi'],[rm(all.reduce((a,e)=>a+e.amount,0)),'nilai menunggu']]);
+    const cards=g.length?search()+g.map(l=>`<div class="card group" data-name="${esc((l[0].name+' '+l[0].branch).toLowerCase())}">${person(l[0].name,`${esc(l[0].branch)} · ${l.length} sesi · ${l[0].level?'Level '+esc(l[0].level):'<span class="pill bad">Level belum ditetapkan</span>'}`,`<span class="amt">${rm(l.reduce((a,e)=>a+e.amount,0))}</span>`)}<details><summary>Lihat sesi</summary>${chips(l,true)}</details><div class="row"><button class="pri" data-do="lulus">Luluskan</button><button data-do="hantar">Pulangkan ke SV</button></div></div>`).join(''):empty('Tiada yang menunggu kelulusan','Sesi muncul di sini selepas SV sahkan.');
+    const bonus=D.bonus.map(b=>{const need=b.type==='regular'?72:48;return `<div class="card group">${person(b.name,`${b.hours} daripada ${need} jam`,`<span class="pill ${b.approved?'lulus':'wait'}">${b.approved?'Diluluskan '+rm(b.approved):b.eligible?'Layak '+rm(b.amount):'Tetapkan Flexi/Regular'}</span>`)}<div class="meter"><i style="width:${Math.min(100,b.hours/need*100)}%"></i></div>${b.approved?`<div class="row"><button data-do="unbonus" data-email="${esc(b.email)}">Batal bonus</button></div>`:b.eligible?`<div class="chips">${CHECKS.map(c=>`<label class="chip"><input type="checkbox" class="chk"> ${c}</label>`).join('')}</div><div class="row"><button class="pri" data-do="bonus" data-email="${esc(b.email)}">Luluskan bonus</button></div>`:''}</div>`}).join('');
+    return top+cards+'<h2 style="margin-top:22px">Bonus komitmen</h2>'+(bonus||empty('Belum ada yang layak','Flexi 48 jam, Regular 72 jam yang disahkan.'));
+  },
+  pay(){
+    const r=report(),br=D.branches.map(b=>{const l=r.rows.filter(s=>s.e.branch===b);return{b,n:l.filter(s=>s.ok).length,ok:l.reduce((a,s)=>a+s.ok,0),wait:l.reduce((a,s)=>a+s.all-s.ok,0)}}).filter(x=>x.ok||x.wait);
+    const note=r.wait?`<p><span class="pill wait">Belum lengkap</span> ${rm(r.wait)} lagi belum diluluskan OM dan tidak termasuk dalam jumlah di atas.</p>`:'<p><span class="pill lulus">Lengkap</span> Semua rekod bulan ini sudah diluluskan.</p>';
+    return `<div class="card total-box"><span class="mu">Jumlah untuk request ke account · ${esc(D.month)}</span><b>${rm(r.total)}</b><p class="mu">Kelas biasa, tambahan dan bonus ${rm(r.total-r.vip)} · Kelas VIP ${rm(r.vip)}</p>${note}<div class="row"><button class="pri" data-do="copy">Salin laporan</button><button data-do="report">Jana laporan dalam Sheet</button></div><textarea id="copybox" hidden rows="8" aria-label="Laporan untuk disalin"></textarea><p class="mu">Hanya rekod yang sudah diluluskan OM.</p></div>
+    <div class="card"><h2>Ringkasan ikut cawangan</h2><table class="slip"><tr><th>Cawangan</th><th>Teacher</th><th>Diluluskan</th><th>Belum lulus</th></tr>${br.map(x=>`<tr><td>${esc(x.b)}</td><td>${x.n}</td><td>${rm(x.ok)}</td><td>${rm(x.wait)}</td></tr>`).join('')}${r.bonus.length?`<tr><td>Bonus komitmen</td><td>${r.bonus.length}</td><td>${rm(r.bonusTotal)}</td><td></td></tr>`:''}<tr class="total"><th colspan="2">Jumlah</th><th>${rm(r.total)}</th><th>${rm(r.wait)}</th></tr></table></div>
+    ${vipTable(true)}<h2 style="margin-top:22px">Pecahan setiap teacher</h2>`+search()+`<div class="card"><table><tr><th>Teacher</th><th>Cawangan</th><th>Kategori</th><th>Jam lulus</th><th>VIP</th><th>Diluluskan</th><th>Belum lulus</th></tr>${r.rows.map(s=>`<tr class="group" data-name="${esc((s.e.name+' '+s.e.branch).toLowerCase())}"><td>${esc(s.e.name)}</td><td>${esc(s.e.branch)}</td><td>${STAFF[s.e.status]||'?'}</td><td>${s.okh}</td><td>${rm(s.vip)}</td><td>${rm(s.ok)}</td><td>${rm(s.all-s.ok)}</td></tr>`).join('')}</table></div>`;
+  },
+  vip(){
+    const l=vipClasses(false),total=l.reduce((a,e)=>a+vipRate(e),0);
+    return tiles([[l.length,'jam kelas VIP'],[rm(total),'jumlah VIP']])+(l.length?search()+vipTable(false):empty('Tiada kelas VIP','Belum ada rekod VIP bulan ini.'));
+  },
+  items(){
+    const list=D.items.filter(x=>x.state!=='batal'),mgr=D.me.role!=='sv';
+    return `<div class="card"><h2>Tambah item</h2><div class="grid"><label>Teacher <select id="i-email">${opts([['','Pilih'],...D.teachers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>[t.email,t.name])],'')}</select></label><label>Cawangan <select id="i-branch">${opts([['','Pilih'],...(mgr?D.branches:D.me.branches).map(b=>[b,b])],'')}</select></label><label>Jenis <select id="i-kind">${opts([['','Pilih'],...D.kinds.map(k=>[k.code,k.label+(k.rate?' · RM '+k.rate:'')])],'')}</select></label><label>Bil. sesi<input id="i-qty" type="number" min="1"></label><label>atau jumlah RM<input id="i-amount" type="number" step="0.01"></label><label>Catatan / sebab<input id="i-note"></label></div>
+    <div class="row"><button class="pri" data-do="additem">Tambah item</button></div><div class="mu">Cashier dan lifeguard: isi bil. sesi. Short payment dan lain-lain: isi jumlah RM dan sebab.</div></div>
+    <div class="card"><table><tr><th>Teacher</th><th>Cawangan</th><th>Jenis</th><th>Bil</th><th>RM</th><th>Catatan</th><th>Status</th><th></th></tr>${list.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.branch)}</td><td>${esc(x.label)}</td><td>${x.qty}</td><td>${x.amount}</td><td>${esc(x.note)}</td><td><span class="pill ${x.state==='lulus'?'lulus':'wait'}">${x.state==='lulus'?'Diluluskan':'Menunggu OM'}</span></td><td>${x.state==='hantar'?`${mgr?`<button data-do="item" data-state="lulus" data-id="${esc(x.id)}">Luluskan</button> `:''}<button data-do="item" data-state="batal" data-id="${esc(x.id)}">Buang</button>`:mgr?`<button data-do="item" data-state="hantar" data-id="${esc(x.id)}">Batal lulus</button>`:''}</td></tr>`).join('')}</table></div>`;
+  },
+  slip(){
+    const mgr=D.me.role==='om'||D.me.role==='admin';
+    const who=mgr?slipFor:D.me.email;
+    const pick=mgr?`<div class="row"><label>Teacher <select id="slipfor">${opts([['','Pilih'],...D.teachers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>[t.email,t.name])],slipFor)}</select></label></div>`:'';
+    if(!who)return pick+empty('Pilih teacher','Slip bayaran dipaparkan di sini.');
+    const lines={};
+    D.entries.filter(e=>e.email===who&&e.state==='lulus').forEach(e=>{const k=[e.branch,e.type,e.amount].join('|'),l=lines[k]=lines[k]||{b:e.branch,t:tname(e.type),q:0,r:e.amount,a:0};l.q++;l.a+=e.amount});
+    D.items.filter(x=>x.email===who&&x.state==='lulus').forEach(x=>lines[x.id]={b:x.branch,t:x.label+(x.note?' ('+x.note+')':''),q:x.qty,r:x.rate,a:x.amount});
+    const l=Object.values(lines),done=D.bonus.find(b=>b.email===who),bonus=mgr?(done?done.approved:0):D.myBonus;
+    const name=mgr?(D.teachers.find(t=>t.email===who)||{}).name:D.me.name;
+    const waiting=D.entries.filter(e=>e.email===who&&(e.state==='hantar'||e.state==='sah')).length;
+    return pick+`<div class="card"><h2>Slip ${esc(name)} · ${esc(D.month)}</h2><table class="slip"><tr><th>Cawangan</th><th>Perkara</th><th>Jam/Bil</th><th>Kadar</th><th>RM</th></tr>${l.map(x=>`<tr><td>${esc(x.b)}</td><td>${esc(x.t)}</td><td>${x.q}</td><td>${x.r}</td><td>${x.a}</td></tr>`).join('')}${bonus?`<tr><td></td><td>Bonus komitmen</td><td></td><td></td><td>${bonus}</td></tr>`:''}<tr class="total"><th colspan="4">Jumlah diluluskan</th><th>RM ${l.reduce((a,x)=>a+x.a,0)+bonus}</th></tr></table>${waiting?`<p class="mu">${waiting} sesi belum diluluskan, tidak termasuk.</p>`:''}</div>`;
+  },
+  teachers(){
+    const f=(k,l)=>`<label>${l} <input id="t-${k}" value="${esc(edit[k])}"></label>`,s=(k,l,o)=>`<label>${l} <select id="t-${k}">${opts([['','—'],...o],edit[k]||'')}</select></label>`;
+    return `<div class="card"><h2>Tambah / ubah teacher</h2><div class="grid">${f('name','Nama')}${f('email','Emel')}${f('branch','Cawangan')}${s('level','Level',[['P1','P1'],['P2','P2'],['P3','P3']])}${s('status','Status',Object.entries(STAFF))}${s('bonusType','Flexi/Regular',[['flexi','Flexi'],['regular','Regular']])}</div><div class="row"><button class="pri" data-do="teacher">Simpan teacher</button></div><div class="mu">Lebih dari satu cawangan: asingkan dengan koma.</div></div>
+    `+search()+D.teachers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<div class="card group" style="margin:8px 0;padding:12px" data-name="${esc((t.name+' '+t.branch).toLowerCase())}">${person(t.name,`${esc(t.branch)} · ${t.level?esc(t.level):'<span class="pill wait">Level?</span>'} · ${STAFF[t.status]||'<span class="pill wait">Status?</span>'} ${esc(t.bonusType)}`,`<button data-do="edit" data-email="${esc(t.email)}">Ubah</button>`)}</div>`).join('');
+  }
+};
+const TABS={teacher:[['mine','Jam saya'],['slip','Slip']],sv:[['harian','Harian'],['sv','Sahkan'],['items','Tambahan'],['slip','Slip saya'],['teachers','Teacher'],['mine','Jam saya']],om:[['om','Luluskan'],['harian','Harian'],['items','Tambahan'],['slip','Slip'],['pay','Laporan bulanan'],['vip','VIP'],['teachers','Teacher']],sales:[['vip','VIP']],admin:[['harian','Harian'],['sv','Sahkan'],['om','Luluskan'],['items','Tambahan'],['slip','Slip'],['pay','Laporan bulanan'],['vip','VIP'],['teachers','Teacher'],['mine','Jam saya']]};
+function labelCells(root){root.querySelectorAll('table').forEach(t=>{const h=[...t.rows[0]?.cells||[]].map(c=>c.textContent);[...t.rows].slice(1).forEach(r=>[...r.cells].forEach((c,i)=>{if(c.tagName==='TD')c.dataset.label=h[i]||''}))})}
+new MutationObserver(()=>labelCells($('app'))).observe($('app'),{childList:true,subtree:true});
+function render(){
+  const tabs=TABS[D.me.role]||TABS.teacher;if(!tabs.some(t=>t[0]===tab))tab=tabs[0][0];
+  const count={sv:group(D.entries.filter(e=>e.state==='hantar'&&e.email!==D.me.email&&(D.me.role!=='sv'||D.me.branches.includes(e.branch)))).length,om:group(D.entries.filter(e=>e.state==='sah')).length,items:D.me.role==='sv'?0:D.items.filter(x=>x.state==='hantar').length};
+  $('app').innerHTML=`<div class="bar"><strong>Hai, ${esc(D.me.name)}</strong><div class="row"><input type="month" id="month" value="${D.month}" aria-label="Bulan"><button data-do="refresh">Muat semula</button>${['sv','om','admin'].includes(D.me.role)?'<button data-do="sync">Tarik data Google Form</button>':''}<button data-do="logout">Keluar</button></div></div><nav>${tabs.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${l}${count[k]?`<b>${count[k]}</b>`:''}</button>`).join('')}</nav>${views[tab]()}`;
+}
+document.addEventListener('input',ev=>{if(ev.target.id==='q'){const q=ev.target.value.trim().toLowerCase();document.querySelectorAll('[data-name]').forEach(x=>x.hidden=!x.dataset.name.includes(q))}});
+document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.tab){tab=b.dataset.tab;say('');render();return}
+  const what=b.dataset.do,box=b.closest('.group,.card');
+  const picked=()=>[...box.querySelectorAll('.pick:checked')].map(x=>x.value);
+  try{
+    if(what==='send'){email=$('email').value.trim();say('Menghantar…');await run('requestCode',email);loginView(true)}
+    else if(what==='back')loginView();
+    else if(what==='login'){token=await run('login',email,$('code').value);try{localStorage.setItem('hubToken',token)}catch(e){}say('Memuatkan…');await load();say('')}
+    else if(what==='logout'){token='';try{localStorage.removeItem('hubToken')}catch(e){}loginView()}
+    else if(what==='day'){const d=new Date(curDay()+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+Number(b.dataset.step));await goDay(d.toISOString().slice(0,10))}
+    else if(what==='refresh')await load();
+    else if(what==='submit')await act('submit',{date:$('f-date').value,branch:$('f-branch').value,type:$('f-type').value,group:$('f-group').value,student:$('f-student').value,sessions:[...document.querySelectorAll('.ses:checked')].map(x=>x.value)},()=>'Dihantar.');
+    else if(['sah','lulus','hantar','tolak'].includes(what)){const ids=picked();if(!ids.length){say('Tanda sekurang-kurangnya satu sesi.',true);return}await act('setState',{ids,state:what},()=>'Disimpan.')}
+    else if(what==='bonus'||what==='unbonus')await act('bonus',{month,email:b.dataset.email,approve:what==='bonus',checks:[...box.querySelectorAll('.chk')].map(x=>x.checked)},()=>'Disimpan.');
+    else if(what==='sync')await act('sync',{month},r=>'Ditarik: '+r.added+' sesi baru.'+(r.skipped&&r.skipped.length!==0?' Baris tanpa emel atau sesi: '+r.skipped:''));
+    else if(what==='additem'){const p={month};['email','branch','kind','qty','amount','note'].forEach(k=>p[k]=$('i-'+k).value);await act('addItem',p,()=>'Ditambah.')}
+    else if(what==='item')await act('itemState',{id:b.dataset.id,state:b.dataset.state},()=>'Disimpan.');
+    else if(what==='copy'){const t=reportText();try{await navigator.clipboard.writeText(t);say('Laporan disalin. Tampal dalam Google Sheet atau Excel.')}catch(e){const x=$('copybox');x.hidden=false;x.value=t;x.select();say('Tekan Ctrl+C untuk salin teks yang dipilih.')}}
+    else if(what==='report')await act('report',{month},t=>'Laporan ditulis ke tab "'+t+'".');
+    else if(what==='edit'){edit=D.teachers.find(t=>t.email===b.dataset.email)||{};render();scrollTo(0,0)}
+    else if(what==='teacher'){const p={};['name','email','branch','level','status','bonusType'].forEach(k=>p[k]=$('t-'+k).value);edit=p;await act('saveTeacher',p,()=>{edit={};render();return'Disimpan.'})}
+  }catch(e){error(e)}
+});
+async function goDay(d){day=d;if(d.slice(0,7)!==month){month=d.slice(0,7);await load()}else render()}
+async function tickDay(box){
+  const card=box.closest('.day-card'),ids=(q,f)=>[...card.querySelectorAll(q)].filter(f).map(x=>x.value);
+  const set=(list,state)=>list.length?run('api',token,'setState',{ids:list,state}):null;
+  box.disabled=true;say('Sebentar…');
+  try{
+    if(box.checked){const yes=ids('.pick',x=>x.checked),no=ids('.pick',x=>!x.checked);await set(yes,'sah');await set(no,'tolak')}
+    else await set(ids('.rec',x=>x.dataset.state!=='lulus'),'hantar');
+    await load();say(box.checked?'Disahkan.':'Dibuka semula.')
+  }catch(e){await load();error(e)}
+}
+document.addEventListener('change',ev=>{if(ev.target.classList.contains('okbox')){tickDay(ev.target);return}if(ev.target.id==='day'&&ev.target.value){goDay(ev.target.value).catch(error);return}if(ev.target.id==='slipfor'){slipFor=ev.target.value;render()}if(ev.target.id==='month'&&ev.target.value){month=ev.target.value;load().catch(error)}});
+if(token)load().catch(error);else loginView();
+</script></body></html>
