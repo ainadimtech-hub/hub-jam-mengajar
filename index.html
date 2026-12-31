@@ -79,7 +79,7 @@ const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const CHECKS=['Kualiti pengajaran','Kehadiran & ketepatan masa','Patuh SOP & silibus','Tiada aduan serius'];
 const STATE={hantar:'Dihantar',sah:'Disahkan',lulus:'Diluluskan',tolak:'Ditolak'};
 const STAFF={part:'Part time',full:'Full time',intern:'Intern'};
-let day='',slipFor='',token='',D,tab,month='',edit={},email='';
+let dayBranch='',day='',slipFor='',token='',D,tab,month='',edit={},email='';
 try{token=localStorage.getItem('hubToken')||''}catch(e){}
 const API='https://script.google.com/macros/s/AKfycbzeYi5D3DSARPJrt5CJhCbFypjpTHodzEOkiB54LnFtb4keoB0R5s3Oh-5X6hFaqrY3eA/exec';
 // tanpa cookie Google, jadi banyak akaun dalam browser tidak mengganggu
@@ -125,7 +125,10 @@ function group(list){const g={};sorted(list).forEach(e=>(g[e.email+'|'+e.branch]
 const mayVerify=e=>D.me.role==='admin'||(isVip(e.type)?D.me.role==='sales':D.me.role==='om'||(D.me.role==='sv'&&D.me.branches.includes(e.branch)));
 const inView=e=>e.email!==D.me.email&&(D.me.role==='sales'?isVip(e.type):D.me.role!=='sv'||D.me.branches.includes(e.branch));
 const toVerify=()=>D.entries.filter(e=>e.state==='hantar'&&e.email!==D.me.email&&mayVerify(e));
-const myDay=e=>inView(e)&&e.state!=='tolak';
+// SV hanya nampak pilihan cawangan sendiri
+const dayBranches=()=>D.me.role==='sv'?D.branches.filter(b=>D.me.branches.includes(b)):D.branches;
+const ofBranch=e=>!dayBranches().includes(dayBranch)||e.branch===dayBranch;
+const myDay=e=>inView(e)&&ofBranch(e)&&e.state!=='tolak';
 function curDay(){if(day.slice(0,7)!==D.month)day=D.entries.filter(myDay).map(e=>e.date).sort()[0]||D.month+'-01';return day}
 const vipRate=e=>D.types.find(t=>t.code===e.type).rate;
 // Satu rekod VIP = satu sesi kelas, seorang teacher. Kadar ikut bilangan pelajar.
@@ -161,12 +164,12 @@ const views={
   harian(){
     const d=curDay(),x=new Date(d+'T00:00:00');
     // rekod yang ditolak semasa semakan masih dipaparkan supaya boleh dipulihkan
-    const list=D.entries.filter(e=>e.date===d&&inView(e));
+    const list=D.entries.filter(e=>e.date===d&&inView(e)&&ofBranch(e));
     const g=group(list).filter(l=>l.some(e=>e.state!=='tolak')||l.some(e=>e.svBy!==''));
     const live=list.filter(e=>e.state!=='tolak'),done=live.filter(e=>e.state!=='hantar');
-    const head=`<div class="card daypick"><button data-do="day" data-step="-1" aria-label="Hari sebelum">‹</button><label><span class="mu">${['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'][x.getDay()]}</span><input type="date" id="day" value="${d}"></label><button data-do="day" data-step="1" aria-label="Hari berikut">›</button></div>`;
+    const head=`<div class="card daypick"><button data-do="day" data-step="-1" aria-label="Hari sebelum">‹</button><label><span class="mu">${['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'][x.getDay()]}</span><input type="date" id="day" value="${d}"></label><button data-do="day" data-step="1" aria-label="Hari berikut">›</button></div>`+(dayBranches().length>1?`<div class="row"><label style="flex:1">Cawangan <select id="daybranch">${opts([['','Semua cawangan'],...dayBranches().map(b=>[b,b])],dayBranch)}</select></label></div>`:'');
     const top=tiles([[new Set(live.map(e=>e.email)).size,'teacher'],[live.length,'jam diisi'],[done.length,'jam disahkan']]);
-    if(!g.length)return head+top+empty('Tiada rekod pada tarikh ini','Belum ada teacher isi Google Form untuk hari ini.');
+    if(!g.length)return head+top+empty('Tiada rekod pada tarikh ini','Belum ada teacher isi Google Form untuk hari ini'+(dayBranches().includes(dayBranch)?' di '+esc(dayBranch):'')+'.');
     const branches=[...new Set(g.map(l=>l[0].branch))];
     return head+top+'<p class="mu">Buang tanda pada sesi yang teacher tidak hadir, kemudian tick nama dia.</p>'+branches.map(br=>`<h2 style="margin-top:18px">${esc(br)}</h2>`+g.filter(l=>l[0].branch===br).map(l=>{
       const mine=l.filter(mayVerify),none=!mine.length,ok=none?l.every(e=>e.state!=='hantar'):!mine.some(e=>e.state==='hantar'),locked=ok&&mine.some(e=>e.state==='lulus'),hours=l.filter(e=>e.state!=='tolak').length;
@@ -284,6 +287,6 @@ async function tickDay(box){
     await load();say(box.checked?'Disahkan.':'Dibuka semula.')
   }catch(e){await load();error(e)}
 }
-document.addEventListener('change',ev=>{if(ev.target.classList.contains('okbox')){tickDay(ev.target);return}if(ev.target.id==='day'&&ev.target.value){goDay(ev.target.value).catch(error);return}if(ev.target.id==='slipfor'){slipFor=ev.target.value;render()}if(ev.target.id==='month'&&ev.target.value){month=ev.target.value;load().catch(error)}});
+document.addEventListener('change',ev=>{if(ev.target.classList.contains('okbox')){tickDay(ev.target);return}if(ev.target.id==='day'&&ev.target.value){goDay(ev.target.value).catch(error);return}if(ev.target.id==='daybranch'){dayBranch=ev.target.value;render()}if(ev.target.id==='slipfor'){slipFor=ev.target.value;render()}if(ev.target.id==='month'&&ev.target.value){month=ev.target.value;load().catch(error)}});
 if(token)load().catch(error);else loginView();
 </script></body></html>
