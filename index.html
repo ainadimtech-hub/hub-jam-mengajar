@@ -69,6 +69,7 @@ details summary{cursor:pointer;color:var(--water);font-weight:600;margin-top:10p
   td::before{content:attr(data-label);color:var(--mute);font-size:12px;text-align:left}td:empty{display:none}td button{flex:1}
   tr.total{display:flex;flex-wrap:wrap;justify-content:space-between;border:0}tr.total th,.slip tr.total th{display:block;width:auto;border:0;padding:4px 0}
 }
+.pickone{display:block;margin-top:6px}
 </style></head><body>
 <header><div class="wrap"><h1>Hub Jam Mengajar</h1><p class="sub">Nadim Swim School · kiraan jam dan bayaran</p><!--demo--><div class="rope"></div></div></header>
 <div id="msg" role="status"></div><main class="wrap"><div id="app">Memuatkan…</div></main>
@@ -109,11 +110,14 @@ const tiles=l=>`<div class="tiles">${l.map(([v,t])=>`<div class="tile"><b>${v}</
 const empty=(t,d)=>`<div class="card empty"><b>${t}</b>${d}</div>`;
 const person=(name,meta,right)=>`<div class="who"><span class="av" aria-hidden="true">${esc(initials(name))}</span><div><strong>${esc(name)}</strong><span class="mu">${meta}</span></div>${right||''}</div>`;
 const search=()=>'<div class="row"><input id="q" type="search" placeholder="Cari nama atau cawangan" aria-label="Cari nama atau cawangan" style="flex:1"></div>';
+const sentAt=t=>t?new Date(t).toLocaleString('en-GB',{timeZone:'Asia/Kuala_Lumpur',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
+const clashNote=e=>`<em>${esc(e.flag)}</em>${e.sent?`<small>Dihantar ${esc(sentAt(e.sent))}</small>`:''}${e.pick?`<button class="pickone" data-do="resolve" data-id="${esc(e.id)}">Yang ni betul</button>`:''}`;
+const clashes=()=>D.entries.filter(e=>e.flag&&e.state!=='tolak'&&e.email!==D.me.email);
 function chips(list,pick,own){
   const days={};list.forEach(e=>(days[e.date]=days[e.date]||[]).push(e));
   return `<div class="days">${Object.keys(days).sort().map(d=>{const x=new Date(d+'T00:00:00');return `<div class="day"><div class="date">${DAYS[x.getDay()]||''}<b>${x.getDate()}</b></div><div class="chips">${days[d].map(e=>{
-    const box=pick&&(!own||e.state==='hantar'),flag=e.flag&&e.state==='hantar',tag=box?'label':'span';
-    return `<${tag} class="chip${flag?' flag':''}">${box?`<input type="checkbox" class="pick" value="${esc(e.id)}" ${own||e.flag?'':'checked'}>`:''}<span><b>Sesi ${esc(e.session)}</b> · ${TIMES[e.session-1]||''}<small>${esc(tname(e.type))} ${esc(e.group)} ${esc(e.student)}${own?' · '+esc(e.branch):''}</small>${flag?`<em>${esc(e.flag)}</em>`:''}</span>${own?`<span class="pill ${esc(e.state)}">${STATE[e.state]||''}</span>`:''}</${tag}>`}).join('')}</div></div>`}).join('')}</div>`;
+    const box=pick&&(!own||e.state==='hantar'),flag=e.flag&&e.state!=='tolak',tag=box?'label':'span';
+    return `<${tag} class="chip${flag?' flag':''}">${box?`<input type="checkbox" class="pick" value="${esc(e.id)}" ${own||e.flag?'':'checked'}>`:''}<span><b>Sesi ${esc(e.session)}</b> · ${TIMES[e.session-1]||''}<small>${esc(tname(e.type))} ${esc(e.group)} ${esc(e.student)}${own?' · '+esc(e.branch):''}</small>${flag?clashNote(e):''}</span>${own?`<span class="pill ${esc(e.state)}">${STATE[e.state]||''}</span>`:''}</${tag}>`}).join('')}</div></div>`}).join('')}</div>`;
 }
 const sorted=l=>l.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.session-b.session);
 function group(list){const g={};sorted(list).forEach(e=>(g[e.email+'|'+e.branch]=g[e.email+'|'+e.branch]||[]).push(e));return Object.values(g)}
@@ -143,6 +147,16 @@ function reportText(){
   const r=report(),cell=v=>String(v).replace(/[\t\n\r]/g,' ').replace(/^[=+@]/,"'$&");
   return [['GAJI '+D.month+' (diluluskan)'],['Cawangan','Nama','Kategori','Jam','Termasuk VIP (RM)','Jumlah RM'],...r.rows.filter(s=>s.ok).map(s=>[s.e.branch,s.e.name,STAFF[s.e.status]||'?',s.okh,s.vip,s.ok]),...r.bonus.map(b=>['Bonus',b.name,'','','',b.approved]),['','','','',  'JUMLAH',r.total]].map(l=>l.map(cell).join('\t')).join('\n');
 }
+function payState(r){
+  const c=D.closed,diff=c?Math.round((r.total-c.paid)*100)/100:0;
+  const info=c?`<p><span class="pill ${c.locked?'lulus':'wait'}">${c.locked?'Sudah dibayar · dikunci':'Dibuka semula'}</span> Dibayar ${rm(c.paid)} · ${esc(sentAt(Date.parse(c.at)))} · ${esc(c.by)}</p>${diff?`<p><span class="pill bad">Beza ${rm(diff)}</span> Jumlah sekarang tak sama dengan yang sudah dibayar. Request bezanya sahaja.</p>`:''}`:'';
+  return info+`<div class="row"><button data-do="paid" data-paid="${c&&c.locked?'':'1'}">${c&&c.locked?'Buka semula bulan ini':'Tandakan sudah dibayar (kunci bulan)'}</button></div>`;
+}
+function lockNote(){
+  if(!D.closed||!D.closed.locked)return '';
+  const late=D.entries.filter(e=>e.state==='hantar').length;
+  return `<div class="card"><span class="pill lulus">Sudah dibayar</span> Bulan ini dikunci, rekod tak boleh diubah.${late?` <b>${late} sesi belum disahkan</b>; minta OM buka semula jika perlu dibayar.`:''}</div>`;
+}
 const views={
   harian(){
     const d=curDay(),x=new Date(d+'T00:00:00');
@@ -158,7 +172,7 @@ const views={
       const mine=l.filter(mayVerify),none=!mine.length,ok=none?l.every(e=>e.state!=='hantar'):!mine.some(e=>e.state==='hantar'),locked=ok&&mine.some(e=>e.state==='lulus'),hours=l.filter(e=>e.state!=='tolak').length;
       return `<div class="card group day-card${ok?' done':''}">${person(l[0].name,locked?'Sudah diluluskan OM':none?'VIP · disemak Sales Admin':ok?'Disahkan':'Belum disahkan',`<span class="amt">${hours} jam</span><input type="checkbox" class="okbox" ${ok?'checked':''} ${locked||none?'disabled':''} aria-label="Sahkan ${esc(l[0].name)}">`)}<div class="chips" style="margin-top:10px">${l.map(e=>{
         const can=mayVerify(e),edit=can&&e.state==='hantar';
-        return `<${edit?'label':'span'} class="chip${e.flag&&edit?' flag':''}${e.state==='tolak'?' off':''}">${edit?`<input type="checkbox" class="pick" value="${esc(e.id)}" ${e.flag?'':'checked'}>`:can?`<input type="hidden" class="rec" value="${esc(e.id)}" data-state="${esc(e.state)}">`:''}<span><b>Sesi ${esc(e.session)}</b> · ${TIMES[e.session-1]||''}<small>${esc(tname(e.type))} ${esc(e.group)}${e.state==='tolak'?' · tidak hadir':''}${isVip(e.type)&&!can?' · Sales Admin '+(e.state==='hantar'?'belum sahkan':'dah semak'):''}</small>${e.flag&&edit?`<em>${esc(e.flag)}</em>`:''}</span></${edit?'label':'span'}>`}).join('')}</div></div>`}).join('')).join('');
+        return `<${edit?'label':'span'} class="chip${e.flag&&e.state!=='tolak'?' flag':''}${e.state==='tolak'?' off':''}">${edit?`<input type="checkbox" class="pick" value="${esc(e.id)}" ${e.flag?'':'checked'}>`:can?`<input type="hidden" class="rec" value="${esc(e.id)}" data-state="${esc(e.state)}">`:''}<span><b>Sesi ${esc(e.session)}</b> · ${TIMES[e.session-1]||''}<small>${esc(tname(e.type))} ${esc(e.group)}${e.state==='tolak'?' · tidak hadir':''}${isVip(e.type)&&!can?' · Sales Admin '+(e.state==='hantar'?'belum sahkan':'dah semak'):''} ${esc(e.student)}</small>${e.flag&&e.state!=='tolak'?clashNote(e):''}</span></${edit?'label':'span'}>`}).join('')}</div></div>`}).join('')).join('');
   },
   mine(){
     const list=sorted(D.entries.filter(e=>e.email===D.me.email)),n=s=>list.filter(e=>e.state===s).length;
@@ -174,17 +188,23 @@ const views={
     if(!g.length)return empty('Semua sudah disemak','Tiada sesi yang menunggu pengesahan.');
     return tiles([[g.length,'teacher menunggu'],[all.length,'sesi untuk disahkan'],[all.filter(e=>e.flag).length,'sesi bertindih']])+'<p class="mu">Tekan sesi yang teacher tidak hadir untuk buang tanda, kemudian sahkan.</p>'+search()+g.map((l,i)=>{const f=l.filter(e=>e.flag).length;return `<div class="card group" data-name="${esc((l[0].name+' '+l[0].branch).toLowerCase())}">${person(l[0].name,`${esc(l[0].branch)} · ${l.length} sesi`,f?`<span class="pill bad">${f} bertindih</span>`:'')}<details ${i?'':'open'}><summary>Semak ${l.length} sesi</summary>${chips(l,true)}<div class="row"><button class="pri" data-do="sah">Sahkan yang ditanda</button><button data-do="tolak">Tolak yang ditanda</button></div></details></div>`}).join('');
   },
+  clash(){
+    const l=sorted(clashes());
+    if(!l.length)return empty('Tiada sesi bertindih','Semua rekod bulan ini tiada pertindihan.');
+    const g={};l.forEach(e=>{const k=e.name.toUpperCase().split(/ (?:BIN|BINTI|BT) /)[0].trim()+'|'+e.date+'|'+e.session;(g[k]=g[k]||[]).push(e)});
+    return tiles([[Object.keys(g).length,'slot bertindih'],[l.length,'rekod terlibat']])+'<p class="mu">Semak rekod mana yang betul. "Yang ni betul" sahkan rekod itu dan tolak pasangannya.</p>'+search()+Object.values(g).map(r=>`<div class="card group" data-name="${esc((r[0].name+' '+r.map(e=>e.branch).join(' ')).toLowerCase())}">${person(r[0].name,`${esc(r[0].date)} · Sesi ${esc(r[0].session)} · ${TIMES[r[0].session-1]||''}`)}<div class="chips" style="margin-top:10px">${r.map(e=>`<span class="chip flag"><span><b>${esc(tname(e.type))}</b> · ${esc(e.branch)}<small>${STATE[e.state]||''} ${esc(e.group)} ${esc(e.student)}</small>${clashNote(e)}</span></span>`).join('')}</div></div>`).join('');
+  },
   om(){
     const all=D.entries.filter(e=>e.state==='sah'),g=group(all);
     const top=tiles([[g.length,'menunggu kelulusan'],[all.length,'sesi'],[rm(all.reduce((a,e)=>a+e.amount,0)),'nilai menunggu']]);
-    const cards=g.length?search()+g.map(l=>`<div class="card group" data-name="${esc((l[0].name+' '+l[0].branch).toLowerCase())}">${person(l[0].name,`${esc(l[0].branch)} · ${l.length} sesi · ${l[0].level?'Level '+esc(l[0].level):'<span class="pill bad">Level belum ditetapkan</span>'}`,`<span class="amt">${rm(l.reduce((a,e)=>a+e.amount,0))}</span>`)}<details><summary>Lihat sesi</summary>${chips(l,true)}</details><div class="row"><button class="pri" data-do="lulus">Luluskan</button><button data-do="hantar">Pulangkan ke SV</button></div></div>`).join(''):empty('Tiada yang menunggu kelulusan','Sesi muncul di sini selepas SV sahkan.');
+    const cards=g.length?search()+g.map(l=>{const f=l.filter(e=>e.flag).length;return `<div class="card group" data-name="${esc((l[0].name+' '+l[0].branch).toLowerCase())}">${person(l[0].name,`${esc(l[0].branch)} · ${l.length} sesi · ${l[0].level?'Level '+esc(l[0].level):'<span class="pill bad">Level belum ditetapkan</span>'}${f?` · <span class="pill bad">${f} bertindih, semak dulu</span>`:''}`,`<span class="amt">${rm(l.reduce((a,e)=>a+e.amount,0))}</span>`)}<details ${f?'open':''}><summary>Lihat sesi</summary>${chips(l,true)}</details><div class="row"><button class="pri" data-do="lulus">Luluskan</button><button data-do="hantar">Pulangkan ke SV</button></div></div>`}).join(''):empty('Tiada yang menunggu kelulusan','Sesi muncul di sini selepas SV sahkan.');
     const bonus=D.bonus.map(b=>{const need=b.type==='regular'?72:48;return `<div class="card group">${person(b.name,`${b.hours} daripada ${need} jam`,`<span class="pill ${b.approved?'lulus':'wait'}">${b.approved?'Diluluskan '+rm(b.approved):b.eligible?'Layak '+rm(b.amount):'Tetapkan Flexi/Regular'}</span>`)}<div class="meter"><i style="width:${Math.min(100,b.hours/need*100)}%"></i></div>${b.approved?`<div class="row"><button data-do="unbonus" data-email="${esc(b.email)}">Batal bonus</button></div>`:b.eligible?`<div class="chips">${CHECKS.map(c=>`<label class="chip"><input type="checkbox" class="chk"> ${c}</label>`).join('')}</div><div class="row"><button class="pri" data-do="bonus" data-email="${esc(b.email)}">Luluskan bonus</button></div>`:''}</div>`}).join('');
     return top+cards+'<h2 style="margin-top:22px">Bonus komitmen</h2>'+(bonus||empty('Belum ada yang layak','Flexi 48 jam, Regular 72 jam yang disahkan.'));
   },
   pay(){
     const r=report(),br=D.branches.map(b=>{const l=r.rows.filter(s=>s.e.branch===b);return{b,n:l.filter(s=>s.ok).length,ok:l.reduce((a,s)=>a+s.ok,0),wait:l.reduce((a,s)=>a+s.all-s.ok,0)}}).filter(x=>x.ok||x.wait);
     const note=r.wait?`<p><span class="pill wait">Belum lengkap</span> ${rm(r.wait)} lagi belum diluluskan OM dan tidak termasuk dalam jumlah di atas.</p>`:'<p><span class="pill lulus">Lengkap</span> Semua rekod bulan ini sudah diluluskan.</p>';
-    return `<div class="card total-box"><span class="mu">Jumlah untuk request ke account · ${esc(D.month)}</span><b>${rm(r.total)}</b><p class="mu">Kelas biasa, tambahan dan bonus ${rm(r.total-r.vip)} · Kelas VIP ${rm(r.vip)}</p>${note}<div class="row"><button class="pri" data-do="copy">Salin laporan</button><button data-do="report">Jana laporan dalam Sheet</button></div><textarea id="copybox" hidden rows="8" aria-label="Laporan untuk disalin"></textarea><p class="mu">Hanya rekod yang sudah diluluskan OM.</p></div>
+    return `<div class="card total-box"><span class="mu">Jumlah untuk request ke account · ${esc(D.month)}</span><b>${rm(r.total)}</b><p class="mu">Kelas biasa, tambahan dan bonus ${rm(r.total-r.vip)} · Kelas VIP ${rm(r.vip)}</p>${note}<div class="row"><button class="pri" data-do="copy">Salin laporan</button><button data-do="report">Jana laporan dalam Sheet</button></div><textarea id="copybox" hidden rows="8" aria-label="Laporan untuk disalin"></textarea><p class="mu">Hanya rekod yang sudah diluluskan OM.</p>${payState(r)}</div>
     <div class="card"><h2>Ringkasan ikut cawangan</h2><table class="slip"><tr><th>Cawangan</th><th>Teacher</th><th>Diluluskan</th><th>Belum lulus</th></tr>${br.map(x=>`<tr><td>${esc(x.b)}</td><td>${x.n}</td><td>${rm(x.ok)}</td><td>${rm(x.wait)}</td></tr>`).join('')}${r.bonus.length?`<tr><td>Bonus komitmen</td><td>${r.bonus.length}</td><td>${rm(r.bonusTotal)}</td><td></td></tr>`:''}<tr class="total"><th colspan="2">Jumlah</th><th>${rm(r.total)}</th><th>${rm(r.wait)}</th></tr></table></div>
     ${vipTable(true)}<h2 style="margin-top:22px">Pecahan setiap teacher</h2>`+search()+`<div class="card"><table><tr><th>Teacher</th><th>Cawangan</th><th>Kategori</th><th>Jam lulus</th><th>VIP</th><th>Diluluskan</th><th>Belum lulus</th></tr>${r.rows.map(s=>`<tr class="group" data-name="${esc((s.e.name+' '+s.e.branch).toLowerCase())}"><td>${esc(s.e.name)}</td><td>${esc(s.e.branch)}</td><td>${STAFF[s.e.status]||'?'}</td><td>${s.okh}</td><td>${rm(s.vip)}</td><td>${rm(s.ok)}</td><td>${rm(s.all-s.ok)}</td></tr>`).join('')}</table></div>`;
   },
@@ -214,16 +234,16 @@ const views={
   teachers(){
     const f=(k,l)=>`<label>${l} <input id="t-${k}" value="${esc(edit[k])}"></label>`,s=(k,l,o)=>`<label>${l} <select id="t-${k}">${opts([['','—'],...o],edit[k]||'')}</select></label>`;
     return `<div class="card"><h2>Tambah / ubah teacher</h2><div class="grid">${f('name','Nama')}${f('email','Emel')}${f('branch','Cawangan')}${s('level','Level',[['P1','P1'],['P2','P2'],['P3','P3']])}${s('status','Status',Object.entries(STAFF))}${s('bonusType','Flexi/Regular',[['flexi','Flexi'],['regular','Regular']])}</div><div class="row"><button class="pri" data-do="teacher">Simpan teacher</button></div><div class="mu">Lebih dari satu cawangan: asingkan dengan koma.</div></div>
-    `+search()+D.teachers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<div class="card group" style="margin:8px 0;padding:12px" data-name="${esc((t.name+' '+t.branch).toLowerCase())}">${person(t.name,`${esc(t.branch)} · ${t.level?esc(t.level):'<span class="pill wait">Level?</span>'} · ${STAFF[t.status]||'<span class="pill wait">Status?</span>'} ${esc(t.bonusType)}`,`<button data-do="edit" data-email="${esc(t.email)}">Ubah</button>`)}</div>`).join('');
+    ${(D.dupes||[]).length?`<div class="card"><h2>Mungkin akaun berganda</h2><p class="mu">Nama sama, emel berbeza. Sahkan dengan teacher.</p>${D.dupes.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}`+search()+D.teachers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<div class="card group" style="margin:8px 0;padding:12px" data-name="${esc((t.name+' '+t.branch).toLowerCase())}">${person(t.name,`${esc(t.branch)} · ${t.level?esc(t.level):'<span class="pill wait">Level?</span>'} · ${STAFF[t.status]||'<span class="pill wait">Status?</span>'} ${esc(t.bonusType)}`,`<button data-do="edit" data-email="${esc(t.email)}">Ubah</button>`)}</div>`).join('');
   }
 };
-const TABS={teacher:[['mine','Jam saya'],['slip','Slip']],sv:[['harian','Harian'],['sv','Sahkan'],['items','Tambahan'],['slip','Slip saya'],['teachers','Teacher'],['mine','Jam saya']],om:[['om','Luluskan'],['harian','Harian'],['items','Tambahan'],['slip','Slip'],['pay','Laporan bulanan'],['vip','VIP'],['teachers','Teacher']],sales:[['sv','Sahkan VIP'],['harian','Harian'],['vip','Senarai VIP']],admin:[['harian','Harian'],['sv','Sahkan'],['om','Luluskan'],['items','Tambahan'],['slip','Slip'],['pay','Laporan bulanan'],['vip','VIP'],['teachers','Teacher'],['mine','Jam saya']]};
+const TABS={teacher:[['mine','Jam saya'],['slip','Slip']],sv:[['harian','Harian'],['sv','Sahkan'],['clash','Bertindih'],['items','Tambahan'],['slip','Slip saya'],['teachers','Teacher'],['mine','Jam saya']],om:[['om','Luluskan'],['harian','Harian'],['clash','Bertindih'],['items','Tambahan'],['slip','Slip'],['pay','Laporan bulanan'],['vip','VIP'],['teachers','Teacher']],sales:[['sv','Sahkan VIP'],['harian','Harian'],['clash','Bertindih'],['vip','Senarai VIP']],admin:[['harian','Harian'],['sv','Sahkan'],['om','Luluskan'],['clash','Bertindih'],['items','Tambahan'],['slip','Slip'],['pay','Laporan bulanan'],['vip','VIP'],['teachers','Teacher'],['mine','Jam saya']]};
 function labelCells(root){root.querySelectorAll('table').forEach(t=>{const h=[...t.rows[0]?.cells||[]].map(c=>c.textContent);[...t.rows].slice(1).forEach(r=>[...r.cells].forEach((c,i)=>{if(c.tagName==='TD')c.dataset.label=h[i]||''}))})}
 new MutationObserver(()=>labelCells($('app'))).observe($('app'),{childList:true,subtree:true});
 function render(){
   const tabs=TABS[D.me.role]||TABS.teacher;if(!tabs.some(t=>t[0]===tab))tab=tabs[0][0];
-  const count={sv:group(toVerify()).length,om:group(D.entries.filter(e=>e.state==='sah')).length,items:D.me.role==='sv'?0:D.items.filter(x=>x.state==='hantar').length};
-  $('app').innerHTML=`<div class="bar"><strong>Hai, ${esc(D.me.name)}</strong><div class="row"><input type="month" id="month" value="${D.month}" aria-label="Bulan"><button data-do="refresh">Muat semula</button>${['sv','om','admin','sales'].includes(D.me.role)?'<button data-do="sync">Tarik data Google Form</button>':''}<button data-do="logout">Keluar</button></div></div><nav>${tabs.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${l}${count[k]?`<b>${count[k]}</b>`:''}</button>`).join('')}</nav>${views[tab]()}`;
+  const count={clash:clashes().length,sv:group(toVerify()).length,om:group(D.entries.filter(e=>e.state==='sah')).length,items:D.me.role==='sv'?0:D.items.filter(x=>x.state==='hantar').length};
+  $('app').innerHTML=`<div class="bar"><strong>Hai, ${esc(D.me.name)}</strong><div class="row"><input type="month" id="month" value="${D.month}" aria-label="Bulan"><button data-do="refresh">Muat semula</button>${['sv','om','admin','sales'].includes(D.me.role)?'<button data-do="sync">Tarik data Google Form</button>':''}<button data-do="logout">Keluar</button></div></div><nav>${tabs.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${l}${count[k]?`<b>${count[k]}</b>`:''}</button>`).join('')}</nav>${lockNote()}${views[tab]()}`;
 }
 document.addEventListener('input',ev=>{if(ev.target.id==='q'){const q=ev.target.value.trim().toLowerCase();document.querySelectorAll('[data-name]').forEach(x=>x.hidden=!x.dataset.name.includes(q))}});
 document.addEventListener('click',async ev=>{
@@ -239,7 +259,10 @@ document.addEventListener('click',async ev=>{
     else if(what==='day'){const d=new Date(curDay()+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+Number(b.dataset.step));await goDay(d.toISOString().slice(0,10))}
     else if(what==='refresh')await load();
     else if(what==='submit')await act('submit',{date:$('f-date').value,branch:$('f-branch').value,type:$('f-type').value,group:$('f-group').value,student:$('f-student').value,sessions:[...document.querySelectorAll('.ses:checked')].map(x=>x.value)},()=>'Dihantar.');
-    else if(['sah','lulus','hantar','tolak'].includes(what)){const ids=picked();if(!ids.length){say('Tanda sekurang-kurangnya satu sesi.',true);return}await act('setState',{ids,state:what},()=>'Disimpan.')}
+    else if(what==='resolve'){if(confirm('Sahkan rekod ini dan tolak yang bertindih dengannya?'))await act('resolve',{id:b.dataset.id},()=>'Disimpan.')}
+    else if(what==='paid'){const paid=!!b.dataset.paid,r=report();if(confirm(paid?'Kunci '+D.month+' sebagai sudah dibayar '+rm(r.total)+'?'+(r.wait?' Masih ada '+rm(r.wait)+' belum diluluskan.':''):'Buka semula '+D.month+'? Rekod boleh diubah lagi.'))await act('paid',{month,paid},()=>'Disimpan.')}
+    else if(['sah','lulus','hantar','tolak'].includes(what)){const ids=picked();if(!ids.length){say('Tanda sekurang-kurangnya satu sesi.',true);return}
+      if((what==='sah'||what==='lulus')&&D.entries.some(e=>e.flag&&ids.includes(e.id))&&!confirm('Ada sesi bertindih dalam pilihan ini. Teruskan juga?'))return;await act('setState',{ids,state:what},()=>'Disimpan.')}
     else if(what==='bonus'||what==='unbonus')await act('bonus',{month,email:b.dataset.email,approve:what==='bonus',checks:[...box.querySelectorAll('.chk')].map(x=>x.checked)},()=>'Disimpan.');
     else if(what==='sync')await act('sync',{month},r=>'Ditarik: '+r.added+' sesi baru.'+(r.skipped&&r.skipped.length!==0?' Baris tanpa emel atau sesi: '+r.skipped:''));
     else if(what==='additem'){const p={month};['email','branch','kind','qty','amount','note'].forEach(k=>p[k]=$('i-'+k).value);await act('addItem',p,()=>'Ditambah.')}
