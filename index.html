@@ -160,6 +160,10 @@ function lockNote(){
   const late=D.entries.filter(e=>e.state==='hantar').length;
   return `<div class="card"><span class="pill lulus">Sudah dibayar</span> Bulan ini dikunci, rekod tak boleh diubah.${late?` <b>${late} sesi belum disahkan</b>; minta OM buka semula jika perlu dibayar.`:''}</div>`;
 }
+const openNotes=()=>(D.notes||[]).filter(n=>n.open&&n.missing.length).sort((a,b)=>a.name.localeCompare(b.name)||a.date.localeCompare(b.date));
+const noteLine=n=>{const x=new Date(n.date+'T00:00:00');return `${['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'][x.getDay()]} ${x.getDate()}/${x.getMonth()+1}, ${n.branch}: ${n.missing.map(i=>'Sesi '+i+' ('+TIMES[i-1]+')').join(', ')}${n.type?' · '+n.type:''}`};
+const remindText=list=>[...new Set(list.map(n=>n.name))].map(name=>['Hai '+name+', tolong isi Google Form untuk sesi ini:',...list.filter(n=>n.name===name).map(n=>'- '+noteLine(n)),'Terima kasih.'].join('\n')).join('\n\n');
+function copyOut(t){return new Promise(ok=>ok(navigator.clipboard.writeText(t))).then(()=>say('Mesej disalin. Tampal dalam WhatsApp.'),()=>{const x=$('copybox');x.hidden=false;x.value=t;x.select();say('Tekan Ctrl+C untuk salin teks yang dipilih.')})}
 const views={
   harian(){
     const d=curDay(),x=new Date(d+'T00:00:00');
@@ -182,7 +186,8 @@ const views={
     const can=D.borangHub&&n('hantar');
     const records=list.length?`<div class="card"><h2>Rekod saya</h2>${chips(list,can,true)}${can?'<div class="row"><button data-do="tolak">Batalkan yang ditanda</button></div>':''}</div>`:empty('Belum ada rekod bulan ini','Rekod muncul selepas borang dihantar dan hub tarik data.');
     const top=tiles([[list.length,'sesi bulan ini'],[n('hantar'),'menunggu SV'],[n('sah'),'menunggu OM'],[n('lulus'),'diluluskan']]);
-    if(!D.borangHub)return top+'<p class="mu">Teruskan isi Google Form seperti biasa. Hub tarik data setiap jam.</p>'+records;
+    const mineNotes=openNotes().filter(n=>n.mine),remind=mineNotes.length?`<div class="card"><h2><span class="pill bad">Belum diisi</span></h2><p>Tolong isi Google Form untuk sesi ini:</p>${mineNotes.map(n=>`<p>${esc(noteLine(n))} ${esc(n.note)}</p>`).join('')}</div>`:'';
+    if(!D.borangHub)return remind+top+'<p class="mu">Teruskan isi Google Form seperti biasa. Hub tarik data setiap jam.</p>'+records;
     return top+`<div class="card"><h2>Hantar jam mengajar</h2><div class="grid"><label>Tarikh<input type="date" id="f-date"></label><label>Cawangan<select id="f-branch">${opts([['','Pilih'],...D.branches.map(b=>[b,b])])}</select></label><label>Jenis<select id="f-type">${opts([['','Pilih'],...D.types.map(t=>[t.code,t.label])])}</select></label><label>Program / kumpulan<input id="f-group"></label><label>Nama pelajar (VIP)<input id="f-student"></label></div>
     <div class="chips" style="margin-top:12px">${TIMES.map((t,i)=>`<label class="chip"><input type="checkbox" class="ses" value="${i+1}"><span><b>Sesi ${i+1}</b> · ${t}</span></label>`).join('')}</div><div class="row"><button class="pri" data-do="submit">Hantar jam</button></div></div>`+records;
   },
@@ -196,6 +201,15 @@ const views={
     if(!l.length)return empty('Tiada sesi bertindih','Semua rekod bulan ini tiada pertindihan.');
     const g={};l.forEach(e=>{const k=e.name.toUpperCase().split(/ (?:BIN|BINTI|BT) /)[0].trim()+'|'+e.date+'|'+e.session;(g[k]=g[k]||[]).push(e)});
     return tiles([[Object.keys(g).length,'slot bertindih'],[l.length,'rekod terlibat']])+'<p class="mu">Semak rekod mana yang betul. "Yang ni betul" sahkan rekod itu dan tolak pasangannya.</p>'+search()+Object.values(g).map(r=>`<div class="card group" data-name="${esc((r[0].name+' '+r.map(e=>e.branch).join(' ')).toLowerCase())}">${person(r[0].name,`${esc(r[0].date)} · Sesi ${esc(r[0].session)} · ${TIMES[r[0].session-1]||''}`)}<div class="chips" style="margin-top:10px">${r.map(e=>`<span class="chip flag"><span><b>${esc(tname(e.type))}</b> · ${esc(e.branch)}<small>${STATE[e.state]||''} ${esc(e.group)} ${esc(e.student)}</small>${clashNote(e)}</span></span>`).join('')}</div></div>`).join('');
+  },
+  nota(){
+    const l=openNotes(),done=(D.notes||[]).filter(n=>!n.open||!n.missing.length),names=[...new Set(l.map(n=>n.name))];
+    const branches=D.me.role==='sv'?dayBranches():D.branches,br=branches.includes(dayBranch)?dayBranch:branches.length===1?branches[0]:'';
+    const form=`<div class="card"><h2>Catat teacher belum isi</h2><div class="grid"><label>Tarikh<input type="date" id="n-date" value="${curDay()}"></label><label>Cawangan<select id="n-branch">${opts([['','Pilih'],...branches.map(b=>[b,b])],br)}</select></label><label>Nama teacher<input id="n-name" list="people" placeholder="Taip nama"></label><label>Jenis kelas (pilihan)<select id="n-type">${opts([['','—'],...D.types.map(t=>[t.label,t.label])],'')}</select></label><label>Nota (pilihan)<input id="n-note"></label></div><datalist id="people">${[...new Set(D.people)].sort().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+    <div class="chips" style="margin-top:12px">${TIMES.map((t,i)=>`<label class="chip"><input type="checkbox" class="nses" value="${i+1}"><span><b>Sesi ${i+1}</b> · ${t}</span></label>`).join('')}</div><div class="row"><button class="pri" data-do="addnote">Simpan nota</button></div></div>`;
+    const list=names.length?`<div class="row"><button class="pri" data-do="copynotes">Salin mesej semua teacher</button></div><textarea id="copybox" hidden rows="8" aria-label="Mesej untuk disalin"></textarea>`+search()+names.map(name=>{const r=l.filter(n=>n.name===name);return `<div class="card group" data-name="${esc((name+' '+r.map(n=>n.branch).join(' ')).toLowerCase())}">${person(name,r.reduce((a,n)=>a+n.missing.length,0)+' sesi belum diisi',`<button data-do="copynotes" data-name-is="${esc(name)}">Salin mesej</button>`)}${r.map(n=>`<div class="row" style="justify-content:space-between"><span>${esc(noteLine(n))}<small class="mu"> ${esc(n.note)} · oleh ${esc(n.by)}</small></span><button data-do="note" data-state="tutup" data-id="${esc(n.id)}">Buang</button></div>`).join('')}</div>`}).join(''):empty('Tiada yang tertunggak','Nota muncul di sini. Ia hilang sendiri bila teacher isi borang dan hub tarik data.');
+    const past=done.length?`<div class="card"><details><summary>Selesai atau dibuang (${done.length})</summary>${done.map(n=>`<div class="row" style="justify-content:space-between"><span>${esc(n.name)} · ${esc(n.date)} · Sesi ${esc(n.sessions.join(', '))} · ${n.missing.length?'dibuang':'sudah diisi'}</span>${n.missing.length?`<button data-do="note" data-state="buka" data-id="${esc(n.id)}">Pulihkan</button>`:''}</div>`).join('')}</details></div>`:'';
+    return form+list+past;
   },
   om(){
     const all=D.entries.filter(e=>e.state==='sah'),g=group(all);
@@ -240,12 +254,12 @@ const views={
     ${(D.dupes||[]).length?`<div class="card"><h2>Mungkin akaun berganda</h2><p class="mu">Nama sama, emel berbeza. Sahkan dengan teacher.</p>${D.dupes.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}`+search()+D.teachers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<div class="card group" style="margin:8px 0;padding:12px" data-name="${esc((t.name+' '+t.branch).toLowerCase())}">${person(t.name,`${esc(t.branch)} · ${t.level?esc(t.level):'<span class="pill wait">Level?</span>'} · ${STAFF[t.status]||'<span class="pill wait">Status?</span>'} ${esc(t.bonusType)}`,`<button data-do="edit" data-email="${esc(t.email)}">Ubah</button>`)}</div>`).join('');
   }
 };
-const TABS={teacher:[['mine','Jam saya'],['slip','Slip']],sv:[['harian','Harian'],['sv','Sahkan'],['clash','Bertindih'],['items','Tambahan'],['slip','Slip saya'],['teachers','Teacher'],['mine','Jam saya']],om:[['om','Luluskan'],['harian','Harian'],['clash','Bertindih'],['items','Tambahan'],['slip','Slip'],['pay','Laporan bulanan'],['vip','VIP'],['teachers','Teacher']],sales:[['sv','Sahkan VIP'],['harian','Harian'],['clash','Bertindih'],['vip','Senarai VIP']],admin:[['harian','Harian'],['sv','Sahkan'],['om','Luluskan'],['clash','Bertindih'],['items','Tambahan'],['slip','Slip'],['pay','Laporan bulanan'],['vip','VIP'],['teachers','Teacher'],['mine','Jam saya']]};
+const TABS={teacher:[['mine','Jam saya'],['slip','Slip']],sv:[['harian','Harian'],['sv','Sahkan'],['nota','Belum isi'],['clash','Bertindih'],['items','Tambahan'],['slip','Slip saya'],['teachers','Teacher'],['mine','Jam saya']],om:[['om','Luluskan'],['harian','Harian'],['nota','Belum isi'],['clash','Bertindih'],['items','Tambahan'],['slip','Slip'],['pay','Laporan bulanan'],['vip','VIP'],['teachers','Teacher']],sales:[['sv','Sahkan VIP'],['harian','Harian'],['nota','Belum isi'],['clash','Bertindih'],['vip','Senarai VIP']],admin:[['harian','Harian'],['sv','Sahkan'],['om','Luluskan'],['nota','Belum isi'],['clash','Bertindih'],['items','Tambahan'],['slip','Slip'],['pay','Laporan bulanan'],['vip','VIP'],['teachers','Teacher'],['mine','Jam saya']]};
 function labelCells(root){root.querySelectorAll('table').forEach(t=>{const h=[...t.rows[0]?.cells||[]].map(c=>c.textContent);[...t.rows].slice(1).forEach(r=>[...r.cells].forEach((c,i)=>{if(c.tagName==='TD')c.dataset.label=h[i]||''}))})}
 new MutationObserver(()=>labelCells($('app'))).observe($('app'),{childList:true,subtree:true});
 function render(){
   const tabs=TABS[D.me.role]||TABS.teacher;if(!tabs.some(t=>t[0]===tab))tab=tabs[0][0];
-  const count={clash:clashes().length,sv:group(toVerify()).length,om:group(D.entries.filter(e=>e.state==='sah')).length,items:D.me.role==='sv'?0:D.items.filter(x=>x.state==='hantar').length};
+  const count={nota:['sv','sales','om','admin'].includes(D.me.role)?openNotes().length:0,clash:clashes().length,sv:group(toVerify()).length,om:group(D.entries.filter(e=>e.state==='sah')).length,items:D.me.role==='sv'?0:D.items.filter(x=>x.state==='hantar').length};
   $('app').innerHTML=`<div class="bar"><strong>Hai, ${esc(D.me.name)}</strong><div class="row"><input type="month" id="month" value="${D.month}" aria-label="Bulan"><button data-do="refresh">Muat semula</button>${['sv','om','admin','sales'].includes(D.me.role)?'<button data-do="sync">Tarik data Google Form</button>':''}<button data-do="logout">Keluar</button></div></div><nav>${tabs.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${l}${count[k]?`<b>${count[k]}</b>`:''}</button>`).join('')}</nav>${lockNote()}${views[tab]()}`;
 }
 document.addEventListener('input',ev=>{if(ev.target.id==='q'){const q=ev.target.value.trim().toLowerCase();document.querySelectorAll('[data-name]').forEach(x=>x.hidden=!x.dataset.name.includes(q))}});
@@ -262,6 +276,11 @@ document.addEventListener('click',async ev=>{
     else if(what==='day'){const d=new Date(curDay()+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+Number(b.dataset.step));await goDay(d.toISOString().slice(0,10))}
     else if(what==='refresh')await load();
     else if(what==='submit')await act('submit',{date:$('f-date').value,branch:$('f-branch').value,type:$('f-type').value,group:$('f-group').value,student:$('f-student').value,sessions:[...document.querySelectorAll('.ses:checked')].map(x=>x.value)},()=>'Dihantar.');
+    else if(what==='addnote'){const p={sessions:[...document.querySelectorAll('.nses:checked')].map(x=>x.value)};['date','branch','name','type','note'].forEach(k=>p[k]=$('n-'+k).value);
+      if(p.date.slice(0,7)!==month){say('Tukar bulan di atas kepada bulan tarikh tersebut dahulu.',true);return}day=p.date;
+      say('Sebentar…');await run('api',token,'addNote',p);await load();say('Nota disimpan.')}
+    else if(what==='note')await act('noteState',{id:b.dataset.id,state:b.dataset.state},()=>'Disimpan.')
+    else if(what==='copynotes')await copyOut(remindText(openNotes().filter(n=>!b.dataset.nameIs||n.name===b.dataset.nameIs)));
     else if(what==='resolve'){if(confirm('Sahkan rekod ini dan tolak yang bertindih dengannya?'))await act('resolve',{id:b.dataset.id},()=>'Disimpan.')}
     else if(what==='paid'){const paid=!!b.dataset.paid,r=report();if(confirm(paid?'Kunci '+D.month+' sebagai sudah dibayar '+rm(r.total)+'?'+(r.wait?' Masih ada '+rm(r.wait)+' belum diluluskan.':''):'Buka semula '+D.month+'? Rekod boleh diubah lagi.'))await act('paid',{month,paid},()=>'Disimpan.')}
     else if(['sah','lulus','hantar','tolak'].includes(what)){const ids=picked();if(!ids.length){say('Tanda sekurang-kurangnya satu sesi.',true);return}
