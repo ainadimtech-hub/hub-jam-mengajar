@@ -79,7 +79,7 @@ const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const CHECKS=['Kualiti pengajaran','Kehadiran & ketepatan masa','Patuh SOP & silibus','Tiada aduan serius'];
 const STATE={hantar:'Dihantar',sah:'Disahkan',lulus:'Diluluskan',tolak:'Ditolak'};
 const STAFF={part:'Part time',full:'Full time',intern:'Intern'};
-let dayBranch='',day='',slipFor='',token='',D,tab,month='',edit={},email='';
+let sent=null,dayBranch='',day='',slipFor='',token='',D,tab,month='',edit={},email='';
 try{token=localStorage.getItem('hubToken')||''}catch(e){}
 const API='https://script.google.com/macros/s/AKfycbzeYi5D3DSARPJrt5CJhCbFypjpTHodzEOkiB54LnFtb4keoB0R5s3Oh-5X6hFaqrY3eA/exec';
 // tanpa cookie Google, jadi banyak akaun dalam browser tidak mengganggu
@@ -221,7 +221,7 @@ const views={
   pay(){
     const r=report(),br=D.branches.map(b=>{const l=r.rows.filter(s=>s.e.branch===b);return{b,n:l.filter(s=>s.ok).length,ok:l.reduce((a,s)=>a+s.ok,0),wait:l.reduce((a,s)=>a+s.all-s.ok,0)}}).filter(x=>x.ok||x.wait);
     const note=r.wait?`<p><span class="pill wait">Belum lengkap</span> ${rm(r.wait)} lagi belum diluluskan OM dan tidak termasuk dalam jumlah di atas.</p>`:'<p><span class="pill lulus">Lengkap</span> Semua rekod bulan ini sudah diluluskan.</p>';
-    return `<div class="card total-box"><span class="mu">Jumlah untuk request ke account · ${esc(D.month)}</span><b>${rm(r.total)}</b><p class="mu">Kelas biasa, tambahan dan bonus ${rm(r.total-r.vip)} · Kelas VIP ${rm(r.vip)}</p>${note}<div class="row"><button class="pri" data-do="copy">Salin laporan</button><button data-do="report">Jana laporan dalam Sheet</button></div><textarea id="copybox" hidden rows="8" aria-label="Laporan untuk disalin"></textarea><p class="mu">Hanya rekod yang sudah diluluskan OM.</p>${payState(r)}</div>
+    return `<div class="card total-box"><span class="mu">Jumlah untuk request ke account · ${esc(D.month)}</span><b>${rm(r.total)}</b><p class="mu">Kelas biasa, tambahan dan bonus ${rm(r.total-r.vip)} · Kelas VIP ${rm(r.vip)}</p>${note}<div class="row"><button class="pri" data-do="copy">Salin laporan</button><button data-do="report">Jana laporan dalam Sheet</button><button data-do="eksport">Hantar ke sheet gaji</button></div>${sent&&sent.month===D.month?sent.list.map(x=>x.ok?`<p><span class="pill lulus">${esc(x.branch)}</span> ${x.n} teacher ditulis ke tab ${esc(x.tab)} · <a href="${esc(x.url)}" target="_blank" rel="noopener">Buka sheet</a></p>`:`<p><span class="pill bad">${esc(x.branch)}</span> Gagal: ${esc(x.error)}</p>`).join(''):''}<textarea id="copybox" hidden rows="8" aria-label="Laporan untuk disalin"></textarea><p class="mu">Hanya rekod yang sudah diluluskan OM.</p>${payState(r)}</div>
     <div class="card"><h2>Ringkasan ikut cawangan</h2><table class="slip"><tr><th>Cawangan</th><th>Teacher</th><th>Diluluskan</th><th>Belum lulus</th></tr>${br.map(x=>`<tr><td>${esc(x.b)}</td><td>${x.n}</td><td>${rm(x.ok)}</td><td>${rm(x.wait)}</td></tr>`).join('')}${r.bonus.length?`<tr><td>Bonus komitmen</td><td>${r.bonus.length}</td><td>${rm(r.bonusTotal)}</td><td></td></tr>`:''}<tr class="total"><th colspan="2">Jumlah</th><th>${rm(r.total)}</th><th>${rm(r.wait)}</th></tr></table></div>
     ${vipTable(true)}<h2 style="margin-top:22px">Pecahan setiap teacher</h2>`+search()+`<div class="card"><table><tr><th>Teacher</th><th>Cawangan</th><th>Kategori</th><th>Jam lulus</th><th>VIP</th><th>Diluluskan</th><th>Belum lulus</th></tr>${r.rows.map(s=>`<tr class="group" data-name="${esc((s.e.name+' '+s.e.branch).toLowerCase())}"><td>${esc(s.e.name)}</td><td>${esc(s.e.branch)}</td><td>${STAFF[s.e.status]||'?'}</td><td>${s.okh}</td><td>${rm(s.vip)}</td><td>${rm(s.ok)}</td><td>${rm(s.all-s.ok)}</td></tr>`).join('')}</table></div>`;
   },
@@ -291,6 +291,9 @@ document.addEventListener('click',async ev=>{
     else if(what==='item')await act('itemState',{id:b.dataset.id,state:b.dataset.state},()=>'Disimpan.');
     else if(what==='copy'){const t=reportText();try{await navigator.clipboard.writeText(t);say('Laporan disalin. Tampal dalam Google Sheet atau Excel.')}catch(e){const x=$('copybox');x.hidden=false;x.value=t;x.select();say('Tekan Ctrl+C untuk salin teks yang dipilih.')}}
     else if(what==='report')await act('report',{month},t=>'Laporan ditulis ke tab "'+t+'".');
+    else if(what==='eksport'){const w=D.entries.filter(e=>e.state==='hantar'||e.state==='sah').length;
+      if(!confirm('Tulis jam yang diluluskan OM bagi '+D.month+' ke sheet gaji? Isian dalam tab bulan itu diganti (salinan asal disimpan).'+(w?' Masih ada '+w+' sesi belum diluluskan dan TIDAK dimasukkan.':'')))return;
+      say('Menghantar ke sheet gaji…');const list=await run('api',token,'eksport',{month});sent={month,list};render();say(list.every(x=>x.ok)?'Selesai.':'Ada cawangan yang gagal.',!list.every(x=>x.ok))}
     else if(what==='edit'){edit=D.teachers.find(t=>t.email===b.dataset.email)||{};render();scrollTo(0,0)}
     else if(what==='teacher'){const p={};['name','email','branch','level','status','bonusType'].forEach(k=>p[k]=$('t-'+k).value);edit=p;await act('saveTeacher',p,()=>{edit={};render();return'Disimpan.'})}
   }catch(e){error(e)}
